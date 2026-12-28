@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import { generatePattern } from "./patternGenerator.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -32,6 +33,7 @@ const state = {
   lastTimestamp: 0,
   nodes: [],
   particles: [],
+  puzzle: null,
 };
 
 function createParticles() {
@@ -262,11 +264,10 @@ function drawRoundedRect(x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawNodeSymbol(cx, cy, symbol, color, glow) {
-  const radius = 26;
+function drawNodeSymbol(cx, cy, symbol, color, glow, radius = 26) {
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.lineWidth = 3;
+  ctx.lineWidth = Math.max(2, radius * 0.115);
   ctx.strokeStyle = glow > 0.45 ? "#06101f" : color;
   ctx.fillStyle = glow > 0.45 ? "rgba(6, 16, 31, 0.25)" : `${color}28`;
 
@@ -281,7 +282,7 @@ function drawNodeSymbol(cx, cy, symbol, color, glow) {
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, Math.max(2.5, radius * 0.21), 0, Math.PI * 2);
     ctx.fillStyle = glow > 0.45 ? "#06101f" : color;
     ctx.fill();
   } else if (symbol === "hexagon") {
@@ -297,7 +298,7 @@ function drawNodeSymbol(cx, cy, symbol, color, glow) {
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius * 0.35, 0, Math.PI * 2);
     ctx.stroke();
   } else if (symbol === "triangle") {
     ctx.moveTo(0, -radius);
@@ -449,12 +450,66 @@ function drawSideGauges() {
   drawGauge(cx + gaugeOffsetX, "SYNC", isActive ? "#34d399" : "rgba(52, 211, 153, 0.45)");
 }
 
+function drawSequenceStrip() {
+  if (!state.puzzle) return;
+  const { logicalWidth } = CONFIG.canvas;
+  const cx = logicalWidth / 2;
+  const y = 88;
+  const slotSize = 40;
+  const gap = 10;
+  const count = state.puzzle.sequence.length;
+  const totalW = count * slotSize + (count - 1) * gap;
+  const startX = cx - totalW / 2;
+
+  ctx.save();
+  // Backing pill
+  drawRoundedRect(startX - 14, y - slotSize / 2 - 8, totalW + 28, slotSize + 16, 14);
+  ctx.fillStyle = "rgba(7, 13, 26, 0.82)";
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.28)";
+  ctx.stroke();
+
+  state.puzzle.sequence.forEach((nodeIdx, i) => {
+    const x = startX + i * (slotSize + gap);
+    const sy = y - slotSize / 2;
+    const isMissing = i === state.puzzle.missingIndex;
+
+    drawRoundedRect(x, sy, slotSize, slotSize, 9);
+    if (isMissing) {
+      const pulse = 0.55 + 0.35 * Math.sin(state.time * 4.5);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = `rgba(125, 211, 252, ${pulse})`;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "800 20px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("?", x + slotSize / 2, y + 1);
+    } else {
+      const nodeCfg = CONFIG.colors.nodes[nodeIdx];
+      ctx.fillStyle = nodeCfg.base;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = nodeCfg.active;
+      ctx.stroke();
+      drawNodeSymbol(x + slotSize / 2, y, nodeCfg.symbol, nodeCfg.active, 0, 11);
+    }
+  });
+  ctx.restore();
+}
+
 function drawStatusBanner() {
   const { logicalWidth } = CONFIG.canvas;
-  const text =
-    state.mode === "READY"
-      ? "PRESS START REACTOR TO INITIALIZE"
-      : "GRID ARMED • AWAITING PATTERN SEQUENCE";
+  let text = "PRESS START REACTOR TO INITIALIZE";
+  if (state.mode === "ACTIVE" && state.puzzle) {
+    text = `PATTERN: ${state.puzzle.ruleName} • SELECT THE MISSING ELEMENT`;
+  }
   ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
   ctx.font = "600 13px 'Segoe UI', system-ui, sans-serif";
   ctx.textAlign = "center";
@@ -483,6 +538,7 @@ function update(dt) {
 function render() {
   drawBackground();
   drawStatusStrip();
+  drawSequenceStrip();
   drawSideGauges();
   drawNodes();
   drawStatusBanner();
@@ -534,6 +590,7 @@ function playFromMenu() {
 
 function startGame() {
   state.mode = "ACTIVE";
+  state.puzzle = generatePattern(state.level);
   syncUI();
 }
 
@@ -541,6 +598,7 @@ function resetGame() {
   state.mode = "READY";
   state.score = 0;
   state.level = 1;
+  state.puzzle = null;
   syncUI();
 }
 
