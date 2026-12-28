@@ -7,6 +7,7 @@ const ctx = canvas.getContext("2d");
 const ui = {
   score: document.getElementById("scoreValue"),
   level: document.getElementById("levelValue"),
+  stability: document.getElementById("stabilityValue"),
   state: document.getElementById("stateValue"),
   statusDot: document.getElementById("statusDot"),
   startBtn: document.getElementById("startBtn"),
@@ -26,9 +27,10 @@ const ui = {
 };
 
 const state = {
-  mode: "READY", // READY | ACTIVE
+  mode: "READY", // READY | ACTIVE | OVERLOAD
   score: 0,
   level: 1,
+  stability: 100,
   time: 0,
   lastTimestamp: 0,
   nodes: [],
@@ -415,15 +417,22 @@ function drawStatusStrip() {
   ctx.restore();
 }
 
+function getStabilityColor(stability) {
+  if (stability <= 30) return "#fb7185";
+  if (stability <= 60) return "#fbbf24";
+  return "#38bdf8";
+}
+
 function drawSideGauges() {
   const { logicalWidth, logicalHeight } = CONFIG.canvas;
   const { gaugeOffsetX, gaugeWidth, gaugeHeight } = CONFIG.layout;
   const cx = logicalWidth / 2;
   const cy = logicalHeight / 2 + (CONFIG.grid.offsetY || 0);
   const isActive = state.mode === "ACTIVE";
-  const level = isActive ? 0.65 + 0.1 * Math.sin(state.time * 2.2) : 0.22;
+  const stabilityRatio = Math.max(0, Math.min(1, state.stability / 100));
+  const syncLevel = isActive ? 0.65 + 0.1 * Math.sin(state.time * 2.2) : 0.22;
 
-  const drawGauge = (x, label, color) => {
+  const drawGauge = (x, label, color, ratio, readout = null) => {
     const topY = cy - gaugeHeight / 2;
     ctx.save();
     // Track
@@ -435,27 +444,36 @@ function drawSideGauges() {
     ctx.stroke();
 
     // Fill bar
-    const fillH = Math.max(12, (gaugeHeight - 6) * level);
-    drawRoundedRect(
-      x - gaugeWidth / 2 + 3,
-      topY + gaugeHeight - 3 - fillH,
-      gaugeWidth - 6,
-      fillH,
-      4
-    );
-    ctx.fillStyle = color;
-    ctx.fill();
+    if (ratio > 0) {
+      const fillH = Math.max(10, (gaugeHeight - 6) * ratio);
+      drawRoundedRect(
+        x - gaugeWidth / 2 + 3,
+        topY + gaugeHeight - 3 - fillH,
+        gaugeWidth - 6,
+        fillH,
+        4
+      );
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
 
     // Label below gauge
-    ctx.fillStyle = "rgba(148, 163, 184, 0.75)";
+    ctx.fillStyle = "rgba(148, 163, 184, 0.8)";
     ctx.font = "700 9px 'Segoe UI', system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(label, x, topY + gaugeHeight + 16);
+
+    if (readout) {
+      ctx.fillStyle = color;
+      ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(readout, x, topY - 10);
+    }
     ctx.restore();
   };
 
-  drawGauge(cx - gaugeOffsetX, "CORE", isActive ? "#38bdf8" : "rgba(56, 189, 248, 0.45)");
-  drawGauge(cx + gaugeOffsetX, "SYNC", isActive ? "#34d399" : "rgba(52, 211, 153, 0.45)");
+  const stabColor = getStabilityColor(state.stability);
+  drawGauge(cx - gaugeOffsetX, "CORE", stabColor, stabilityRatio, `${Math.round(state.stability)}%`);
+  drawGauge(cx + gaugeOffsetX, "SYNC", isActive ? "#34d399" : "rgba(52, 211, 153, 0.45)", syncLevel);
 }
 
 function drawSequenceStrip() {
@@ -603,6 +621,8 @@ function gameLoop(timestamp) {
 function syncUI() {
   ui.score.textContent = String(state.score);
   ui.level.textContent = String(state.level);
+  ui.stability.textContent = `${Math.round(state.stability)}%`;
+  ui.stability.style.color = getStabilityColor(state.stability);
   ui.state.textContent = state.mode;
   ui.statusDot.classList.toggle("active", state.mode === "ACTIVE");
   ui.startBtn.textContent = state.mode === "ACTIVE" ? "Reactor Online" : "Start Reactor";
@@ -637,6 +657,9 @@ function playFromMenu() {
 
 function startGame() {
   state.mode = "ACTIVE";
+  state.stability = 100;
+  state.feedback = null;
+  state.selectedIndex = -1;
   state.puzzle = generatePattern(state.level);
   syncUI();
 }
@@ -645,7 +668,11 @@ function resetGame() {
   state.mode = "READY";
   state.score = 0;
   state.level = 1;
+  state.stability = 100;
   state.puzzle = null;
+  state.feedback = null;
+  state.selectedIndex = -1;
+  state.nextPuzzleTimer = 0;
   syncUI();
 }
 
@@ -684,19 +711,31 @@ function handleNodeSelection(index) {
     const points = 100 * state.level;
     state.score += points;
     state.level += 1;
+    state.stability = Math.min(100, state.stability + 8);
     state.feedback = {
       type: "correct",
-      text: `✓ CORRECT! +${points} • LOADING LEVEL ${state.level}`,
+      text: `✓ CORRECT! +${points} • STABILITY +8%`,
       timer: 0.75,
     };
     state.nextPuzzleTimer = 0.75;
     syncUI();
   } else {
-    state.feedback = {
-      type: "wrong",
-      text: "✕ INCORRECT SIGNAL • TRY AGAIN",
-      timer: 0.65,
-    };
+    state.stability = Math.max(0, state.stability - 20);
+    if (state.stability <= 0) {
+      state.mode = "OVERLOAD";
+      state.feedback = {
+        type: "wrong",
+        text: "✕ CORE OVERLOAD • PRESS RESET TO RESTART",
+        timer: 99,
+      };
+    } else {
+      state.feedback = {
+        type: "wrong",
+        text: `✕ INCORRECT • STABILITY -20% (${Math.round(state.stability)}% LEFT)`,
+        timer: 0.75,
+      };
+    }
+    syncUI();
   }
 }
 
