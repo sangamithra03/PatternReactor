@@ -1,8 +1,3 @@
-import { CONFIG } from "./config.js";
-import { generatePattern } from "./patternGenerator.js";
-import { getLevelConfig, LEVELS } from "./levels.js";
-import { playCorrect, playWrong, playHazard, playLevelUp, playVictory, sound } from "./audio.js";
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 

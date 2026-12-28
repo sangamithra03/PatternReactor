@@ -1,6 +1,6 @@
 let audioCtx = null;
 
-export const sound = {
+const sound = {
   muted: false,
   toggleMute() {
     this.muted = !this.muted;
@@ -45,26 +45,26 @@ function playTone({ freq, endFreq = null, duration = 0.14, type = "sine", gain =
   osc.stop(now + duration + 0.02);
 }
 
-export function playCorrect() {
+function playCorrect() {
   playTone({ freq: 523.25, duration: 0.12, type: "triangle", gain: 0.12 });
   playTone({ freq: 659.25, duration: 0.18, type: "triangle", gain: 0.12, delay: 0.07 });
 }
 
-export function playWrong() {
+function playWrong() {
   playTone({ freq: 190, endFreq: 110, duration: 0.22, type: "sawtooth", gain: 0.09 });
 }
 
-export function playHazard() {
+function playHazard() {
   playTone({ freq: 320, endFreq: 95, duration: 0.18, type: "square", gain: 0.08 });
 }
 
-export function playLevelUp() {
+function playLevelUp() {
   playTone({ freq: 440, duration: 0.12, type: "triangle", gain: 0.12 });
   playTone({ freq: 554.37, duration: 0.12, type: "triangle", gain: 0.12, delay: 0.08 });
   playTone({ freq: 659.25, duration: 0.24, type: "triangle", gain: 0.14, delay: 0.16 });
 }
 
-export function playVictory() {
+function playVictory() {
   [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
     playTone({ freq, duration: 0.26, type: "triangle", gain: 0.13, delay: i * 0.09 });
   });

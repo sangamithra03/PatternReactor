@@ -1,4 +1,4 @@
-export const CONFIG = {
+const CONFIG = {
   canvas: {
     logicalWidth: 720,
     logicalHeight: 540,

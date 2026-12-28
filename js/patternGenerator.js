@@ -1,6 +1,3 @@
-import { CONFIG } from "./config.js";
-import { getLevelConfig } from "./levels.js";
-
 function shuffle(items) {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i--) {
@@ -45,7 +42,7 @@ const TEMPLATE_BUILDERS = {
  * Generates a simple, logical visual sequence using the 4 reactor tile types.
  * Returns { ruleName, sequence, missingIndex, answer }.
  */
-export function generatePattern(level = 1) {
+function generatePattern(level = 1) {
   const nodeCount = CONFIG.colors.nodes.length;
   const pool = shuffle(Array.from({ length: nodeCount }, (_, i) => i));
   const levelCfg = getLevelConfig(level);

@@ -1,4 +1,4 @@
-export const LEVELS = [
+const LEVELS = [
   {
     id: 1,
     name: "Core Calibration",
@@ -82,6 +82,6 @@ export const LEVELS = [
   },
 ];
 
-export function getLevelConfig(levelNumber) {
+function getLevelConfig(levelNumber) {
   return LEVELS[Math.min(levelNumber - 1, LEVELS.length - 1)];
 }
