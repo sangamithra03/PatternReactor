@@ -11,6 +11,18 @@ export const LEVELS = [
       { id: "bar-bot", type: "static", x: 504, y: 394, w: 32, h: 12 },
     ],
   },
+  {
+    id: 2,
+    name: "Dual Sync",
+    description: "Three-step patterns with moving reactor hazards and tighter accuracy.",
+    goal: 4,
+    hint: "LEVEL 2 • DUAL SYNC: TRACK A → B → C & WATCH MOVING HAZARDS",
+    templates: ["ABC", "AAB"],
+    obstacles: [
+      { id: "hz-top", type: "moving", baseX: 344, y: 128, w: 34, h: 10, range: 130, speed: 1.6, phase: 0 },
+      { id: "hz-bot", type: "moving", baseX: 344, y: 446, w: 34, h: 10, range: 130, speed: 1.6, phase: Math.PI },
+    ],
+  },
 ];
 
 export function getLevelConfig(levelNumber) {

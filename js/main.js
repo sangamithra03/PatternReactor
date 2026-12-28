@@ -549,16 +549,22 @@ function drawObstacles() {
 
   ctx.save();
   for (const obs of levelCfg.obstacles) {
-    drawRoundedRect(obs.x, obs.y, obs.w, obs.h, 5);
-    ctx.fillStyle = "rgba(251, 113, 133, 0.24)";
+    const x =
+      obs.type === "moving"
+        ? obs.baseX + Math.sin(state.time * obs.speed + (obs.phase || 0)) * obs.range
+        : obs.x;
+    const y = obs.y;
+
+    drawRoundedRect(x, y, obs.w, obs.h, 5);
+    ctx.fillStyle = obs.type === "moving" ? "rgba(251, 191, 36, 0.28)" : "rgba(251, 113, 133, 0.24)";
     ctx.fill();
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "rgba(251, 113, 133, 0.72)";
+    ctx.strokeStyle = obs.type === "moving" ? "rgba(251, 191, 36, 0.85)" : "rgba(251, 113, 133, 0.72)";
     ctx.stroke();
 
     // Subtle hazard notch
-    ctx.fillStyle = "rgba(251, 113, 133, 0.65)";
-    ctx.fillRect(obs.x + 6, obs.y + obs.h / 2 - 1, obs.w - 12, 2);
+    ctx.fillStyle = obs.type === "moving" ? "rgba(251, 191, 36, 0.85)" : "rgba(251, 113, 133, 0.65)";
+    ctx.fillRect(x + 6, y + obs.h / 2 - 1, obs.w - 12, 2);
   }
   ctx.restore();
 }
