@@ -65,6 +65,21 @@ export const LEVELS = [
       { id: "l5-bot", type: "moving", baseX: 344, y: 448, w: 38, h: 10, range: 142, speed: 2.3, phase: Math.PI },
     ],
   },
+  {
+    id: 6,
+    name: "Core Ascendancy",
+    description: "Final reactor stability challenge with all pattern sequences and choreographed hazards.",
+    goal: 6,
+    timeLimit: 12,
+    hint: "FINAL LEVEL • STABILIZE THE CORE TO WIN",
+    templates: ["AB", "ABC", "AAB", "ABCD"],
+    obstacles: [
+      { id: "l6-top1", type: "moving", baseX: 344, y: 124, w: 36, h: 10, range: 145, speed: 2.5, phase: 0 },
+      { id: "l6-top2", type: "moving", baseX: 344, y: 138, w: 22, h: 8, range: 115, speed: 3.1, phase: Math.PI },
+      { id: "l6-bot1", type: "moving", baseX: 344, y: 446, w: 36, h: 10, range: 145, speed: 2.5, phase: Math.PI / 2 },
+      { id: "l6-bot2", type: "moving", baseX: 344, y: 460, w: 22, h: 8, range: 115, speed: 3.1, phase: -Math.PI / 2 },
+    ],
+  },
 ];
 
 export function getLevelConfig(levelNumber) {

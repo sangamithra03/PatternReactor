@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { generatePattern } from "./patternGenerator.js";
-import { getLevelConfig } from "./levels.js";
+import { getLevelConfig, LEVELS } from "./levels.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -787,14 +787,23 @@ function handleNodeSelection(index) {
     state.stability = Math.min(100, state.stability + 8);
 
     if (state.levelProgress >= goal) {
-      state.level += 1;
-      state.levelProgress = 0;
-      state.feedback = {
-        type: "correct",
-        text: `✓ LEVEL CLEARED! +${points} • ADVANCING TO LEVEL ${state.level}`,
-        timer: 0.9,
-      };
-      state.nextPuzzleTimer = 0.9;
+      if (state.level >= LEVELS.length) {
+        state.mode = "VICTORY";
+        state.feedback = {
+          type: "correct",
+          text: `★ REACTOR STABILIZED! FINAL SCORE: ${state.score}`,
+          timer: 999,
+        };
+      } else {
+        state.level += 1;
+        state.levelProgress = 0;
+        state.feedback = {
+          type: "correct",
+          text: `✓ LEVEL CLEARED! +${points} • ADVANCING TO LEVEL ${state.level}`,
+          timer: 0.9,
+        };
+        state.nextPuzzleTimer = 0.9;
+      }
     } else {
       state.feedback = {
         type: "correct",
