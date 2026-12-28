@@ -7,6 +7,7 @@ const ctx = canvas.getContext("2d");
 
 const ui = {
   score: document.getElementById("scoreValue"),
+  bestScore: document.getElementById("bestScoreValue"),
   level: document.getElementById("levelValue"),
   stability: document.getElementById("stabilityValue"),
   state: document.getElementById("stateValue"),
@@ -61,10 +62,18 @@ function saveProgress() {
 }
 
 const initialProgress = loadProgress();
+let initialBest = 0;
+try {
+  initialBest = Number(localStorage.getItem("patternReactor.bestScore")) || 0;
+} catch {
+  initialBest = 0;
+}
 
 const state = {
   mode: "READY", // READY | ACTIVE | OVERLOAD | VICTORY
   score: 0,
+  bestScore: initialBest,
+  streak: 0,
   level: 1,
   levelProgress: 0,
   unlockedLevel: initialProgress.unlockedLevel,
@@ -726,6 +735,7 @@ function gameLoop(timestamp) {
 
 function syncUI() {
   ui.score.textContent = String(state.score);
+  if (ui.bestScore) ui.bestScore.textContent = String(state.bestScore);
   ui.level.textContent = String(state.level);
   ui.stability.textContent = `${Math.round(state.stability)}%`;
   ui.stability.style.color = getStabilityColor(state.stability);
@@ -803,6 +813,7 @@ function startGame() {
 function resetGame() {
   state.mode = "READY";
   state.score = 0;
+  state.streak = 0;
   state.level = 1;
   state.levelProgress = 0;
   state.stability = 100;
@@ -847,10 +858,21 @@ function handleNodeSelection(index) {
   if (result.isCorrect) {
     const levelCfg = getLevelConfig(state.level);
     const goal = levelCfg?.goal || 3;
-    const points = 100 * state.level;
+    state.streak += 1;
+    const multiplier = Math.min(state.streak, 5);
+    const points = 100 * state.level * multiplier;
     state.score += points;
+    if (state.score > state.bestScore) {
+      state.bestScore = state.score;
+      try {
+        localStorage.setItem("patternReactor.bestScore", String(state.bestScore));
+      } catch {
+        // Ignore storage errors
+      }
+    }
     state.levelProgress += 1;
     state.stability = Math.min(100, state.stability + 8);
+    const streakLabel = multiplier > 1 ? ` (${multiplier}× STREAK)` : "";
 
     if (state.levelProgress >= goal) {
       if (!state.completedLevels.includes(state.level)) {
@@ -873,7 +895,7 @@ function handleNodeSelection(index) {
         state.levelProgress = 0;
         state.feedback = {
           type: "correct",
-          text: `✓ LEVEL CLEARED! +${points} • ADVANCING TO LEVEL ${state.level}`,
+          text: `✓ LEVEL CLEARED! +${points}${streakLabel} • LVL ${state.level}`,
           timer: 0.9,
         };
         state.nextPuzzleTimer = 0.9;
@@ -881,13 +903,14 @@ function handleNodeSelection(index) {
     } else {
       state.feedback = {
         type: "correct",
-        text: `✓ CORRECT! +${points} • ${state.levelProgress}/${goal} COMPLETE`,
+        text: `✓ CORRECT! +${points}${streakLabel} • ${state.levelProgress}/${goal}`,
         timer: 0.75,
       };
       state.nextPuzzleTimer = 0.75;
     }
     syncUI();
   } else {
+    state.streak = 0;
     state.stability = Math.max(0, state.stability - 20);
     if (state.stability <= 0) {
       state.mode = "OVERLOAD";
