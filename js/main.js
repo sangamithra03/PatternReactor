@@ -1,7 +1,7 @@
 import { CONFIG } from "./config.js";
 import { generatePattern } from "./patternGenerator.js";
 import { getLevelConfig, LEVELS } from "./levels.js";
-import { playCorrect, playWrong, playHazard, playLevelUp, playVictory } from "./audio.js";
+import { playCorrect, playWrong, playHazard, playLevelUp, playVictory, sound } from "./audio.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -16,6 +16,7 @@ const ui = {
   statusDot: document.getElementById("statusDot"),
   startBtn: document.getElementById("startBtn"),
   pauseBtn: document.getElementById("pauseBtn"),
+  muteBtn: document.getElementById("muteBtn"),
   resetBtn: document.getElementById("resetBtn"),
   menuBtn: document.getElementById("menuBtn"),
   gameControls: document.getElementById("gameControls"),
@@ -1143,6 +1144,10 @@ ui.backBtns.forEach((btn) => btn.addEventListener("click", () => showMenuView("m
 
 ui.startBtn.addEventListener("click", startGame);
 ui.pauseBtn.addEventListener("click", togglePause);
+ui.muteBtn.addEventListener("click", () => {
+  const isMuted = sound.toggleMute();
+  ui.muteBtn.textContent = isMuted ? "Sound: Off" : "Sound: On";
+});
 ui.resetBtn.addEventListener("click", resetGame);
 ui.menuBtn.addEventListener("click", openMenu);
 
