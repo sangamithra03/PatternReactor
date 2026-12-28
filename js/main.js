@@ -34,6 +34,10 @@ const state = {
   nodes: [],
   particles: [],
   puzzle: null,
+  hoveredIndex: -1,
+  selectedIndex: -1,
+  feedback: null, // { type: "correct" | "wrong", text: string, timer: number }
+  nextPuzzleTimer: 0,
 };
 
 function createParticles() {
@@ -327,48 +331,52 @@ function drawNodeSymbol(cx, cy, symbol, color, glow, radius = 26) {
 function drawNodes() {
   const r = CONFIG.grid.cornerRadius;
 
-  state.nodes.forEach((node) => {
+  state.nodes.forEach((node, idx) => {
+    const isHovered = state.mode === "ACTIVE" && state.hoveredIndex === idx;
+    const isSelected = state.selectedIndex === idx;
     const ncx = node.x + node.size / 2;
     const ncy = node.y + node.size / 2;
+    const lift = isSelected ? -2 : isHovered ? -1 : 0;
 
     ctx.save();
-    if (node.glow > 0.01) {
+    if (node.glow > 0.01 || isHovered || isSelected) {
       ctx.shadowColor = node.active;
-      ctx.shadowBlur = 24 * node.glow;
+      ctx.shadowBlur = isSelected ? 30 : Math.max(24 * node.glow, isHovered ? 18 : 0);
     }
 
     // Outer tile body
-    drawRoundedRect(node.x, node.y, node.size, node.size, r);
-    ctx.fillStyle = node.glow > 0.45 ? node.active : node.base;
+    drawRoundedRect(node.x, node.y + lift, node.size, node.size, r);
+    ctx.fillStyle = isSelected || node.glow > 0.45 ? node.active : node.base;
     ctx.fill();
 
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = node.active;
+    ctx.lineWidth = isSelected ? 3 : isHovered ? 2.5 : 2;
+    ctx.strokeStyle = isSelected ? "#ffffff" : node.active;
     ctx.stroke();
 
     // Inner energy bezel for a structured reactor-tile look
     const inset = 10;
     drawRoundedRect(
       node.x + inset,
-      node.y + inset,
+      node.y + lift + inset,
       node.size - inset * 2,
       node.size - inset * 2,
       r - 6
     );
     ctx.lineWidth = 1;
-    ctx.strokeStyle = `rgba(255, 255, 255, ${0.12 + node.glow * 0.25})`;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${isHovered || isSelected ? 0.42 : 0.12 + node.glow * 0.25})`;
     ctx.stroke();
     ctx.restore();
 
     // Geometric pattern symbol in the center
-    drawNodeSymbol(ncx, ncy - 4, node.symbol, node.active, node.glow);
+    const visualGlow = isSelected ? 1 : node.glow;
+    drawNodeSymbol(ncx, ncy - 4 + lift, node.symbol, node.active, visualGlow);
 
     // Compact key badge in the bottom-right corner
-    ctx.fillStyle = node.glow > 0.45 ? "rgba(6, 16, 31, 0.85)" : "rgba(226, 232, 240, 0.8)";
+    ctx.fillStyle = visualGlow > 0.45 ? "rgba(6, 16, 31, 0.85)" : "rgba(226, 232, 240, 0.8)";
     ctx.font = "700 13px 'Segoe UI', system-ui, sans-serif";
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
-    ctx.fillText(node.label, node.x + node.size - 16, node.y + node.size - 13);
+    ctx.fillText(node.label, node.x + node.size - 16, node.y + lift + node.size - 13);
   });
 }
 
@@ -507,11 +515,17 @@ function drawSequenceStrip() {
 function drawStatusBanner() {
   const { logicalWidth } = CONFIG.canvas;
   let text = "PRESS START REACTOR TO INITIALIZE";
-  if (state.mode === "ACTIVE" && state.puzzle) {
+  let color = "rgba(148, 163, 184, 0.85)";
+
+  if (state.feedback) {
+    text = state.feedback.text;
+    color = state.feedback.type === "correct" ? "#34d399" : "#fb7185";
+  } else if (state.mode === "ACTIVE" && state.puzzle) {
     text = `PATTERN: ${state.puzzle.ruleName} • SELECT THE MISSING ELEMENT`;
   }
-  ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
-  ctx.font = "600 13px 'Segoe UI', system-ui, sans-serif";
+
+  ctx.fillStyle = color;
+  ctx.font = "700 13px 'Segoe UI', system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(text, logicalWidth / 2, CONFIG.layout.cueBarY);
 }
@@ -525,13 +539,35 @@ function update(dt) {
     p.angle += p.speed * speedScale * dt;
   }
 
-  // Placeholder ambient pulse when active
-  state.nodes.forEach((node, idx) => {
-    if (state.mode === "ACTIVE") {
-      node.glow = 0.25 + 0.15 * Math.sin(state.time * 2.5 + idx * 1.4);
-    } else {
-      node.glow *= Math.max(0, 1 - dt * 6);
+  // Smooth feedback & next-puzzle timers
+  if (state.feedback) {
+    state.feedback.timer -= dt;
+    if (state.feedback.timer <= 0) {
+      state.feedback = null;
+      if (state.nextPuzzleTimer <= 0) state.selectedIndex = -1;
     }
+  }
+
+  if (state.nextPuzzleTimer > 0) {
+    state.nextPuzzleTimer -= dt;
+    if (state.nextPuzzleTimer <= 0 && state.mode === "ACTIVE") {
+      state.selectedIndex = -1;
+      state.puzzle = generatePattern(state.level);
+    }
+  }
+
+  // Smooth ambient glow + hover/selection responsiveness
+  state.nodes.forEach((node, idx) => {
+    const isHovered = state.mode === "ACTIVE" && state.hoveredIndex === idx;
+    const target =
+      state.selectedIndex === idx
+        ? 1
+        : state.mode === "ACTIVE"
+          ? isHovered
+            ? 0.45
+            : 0.18 + 0.1 * Math.sin(state.time * 2.5 + idx * 1.4)
+          : 0;
+    node.glow += (target - node.glow) * Math.min(1, dt * 10);
   });
 }
 
@@ -601,6 +637,76 @@ function resetGame() {
   state.puzzle = null;
   syncUI();
 }
+
+function getCanvasPoint(event) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = CONFIG.canvas.logicalWidth / rect.width;
+  const scaleY = CONFIG.canvas.logicalHeight / rect.height;
+  return {
+    x: (event.clientX - rect.left) * scaleX,
+    y: (event.clientY - rect.top) * scaleY,
+  };
+}
+
+function hitTestNode(x, y) {
+  return state.nodes.findIndex(
+    (node) => x >= node.x && x <= node.x + node.size && y >= node.y && y <= node.y + node.size
+  );
+}
+
+function handleNodeSelection(index) {
+  if (state.mode !== "ACTIVE" || !state.puzzle || state.nextPuzzleTimer > 0) return;
+  if (index < 0 || index >= state.nodes.length) return;
+
+  state.selectedIndex = index;
+
+  if (index === state.puzzle.answer) {
+    const points = 100 * state.level;
+    state.score += points;
+    state.level += 1;
+    state.feedback = {
+      type: "correct",
+      text: `CORRECT! +${points} • LOADING LEVEL ${state.level}`,
+      timer: 0.75,
+    };
+    state.nextPuzzleTimer = 0.75;
+    syncUI();
+  } else {
+    state.feedback = {
+      type: "wrong",
+      text: "WRONG SIGNAL • TRY AGAIN",
+      timer: 0.65,
+    };
+  }
+}
+
+canvas.addEventListener("pointermove", (event) => {
+  if (state.mode !== "ACTIVE") {
+    state.hoveredIndex = -1;
+    return;
+  }
+  const { x, y } = getCanvasPoint(event);
+  state.hoveredIndex = hitTestNode(x, y);
+  canvas.style.cursor = state.hoveredIndex >= 0 ? "pointer" : "default";
+});
+
+canvas.addEventListener("pointerleave", () => {
+  state.hoveredIndex = -1;
+});
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (state.mode !== "ACTIVE") return;
+  const { x, y } = getCanvasPoint(event);
+  const idx = hitTestNode(x, y);
+  if (idx >= 0) handleNodeSelection(idx);
+});
+
+window.addEventListener("keydown", (event) => {
+  if (state.mode !== "ACTIVE" || !ui.menuOverlay.classList.contains("is-hidden")) return;
+  const key = event.key.toUpperCase();
+  const idx = state.nodes.findIndex((node) => node.label === key);
+  if (idx >= 0) handleNodeSelection(idx);
+});
 
 ui.playBtn.addEventListener("click", playFromMenu);
 ui.instructionsBtn.addEventListener("click", () => showMenuView("instructions"));
