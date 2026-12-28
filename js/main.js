@@ -60,13 +60,13 @@ function setupCanvas() {
 }
 
 function buildNodes() {
-  const { rows, cols, nodeSize, gap } = CONFIG.grid;
+  const { rows, cols, nodeSize, gap, offsetY = 0 } = CONFIG.grid;
   const { logicalWidth, logicalHeight } = CONFIG.canvas;
 
   const totalWidth = cols * nodeSize + (cols - 1) * gap;
   const totalHeight = rows * nodeSize + (rows - 1) * gap;
   const startX = (logicalWidth - totalWidth) / 2;
-  const startY = (logicalHeight - totalHeight) / 2;
+  const startY = (logicalHeight - totalHeight) / 2 + offsetY;
 
   state.nodes = CONFIG.colors.nodes.map((nodeCfg, index) => {
     const col = index % cols;
@@ -233,9 +233,13 @@ function drawBackground() {
   drawCornerBrackets(logicalWidth, logicalHeight);
 
   // Clean recessed dark pad behind the 2x2 puzzle nodes for high clarity
-  const padSize = CONFIG.grid.cols * CONFIG.grid.nodeSize + CONFIG.grid.gap + 40;
+  const padSize =
+    CONFIG.grid.cols * CONFIG.grid.nodeSize +
+    CONFIG.grid.gap +
+    CONFIG.layout.padPadding * 2;
+  const padCenterY = cy + (CONFIG.grid.offsetY || 0);
   ctx.save();
-  drawRoundedRect(cx - padSize / 2, cy - padSize / 2, padSize, padSize, 26);
+  drawRoundedRect(cx - padSize / 2, padCenterY - padSize / 2, padSize, padSize, 26);
   ctx.fillStyle = CONFIG.colors.padBackground;
   ctx.fill();
   ctx.lineWidth = 1;
@@ -268,6 +272,7 @@ function drawNodes() {
       ctx.shadowBlur = 24 * node.glow;
     }
 
+    // Outer tile body
     drawRoundedRect(node.x, node.y, node.size, node.size, r);
     ctx.fillStyle = node.glow > 0.4 ? node.active : node.base;
     ctx.fill();
@@ -275,10 +280,23 @@ function drawNodes() {
     ctx.lineWidth = 2;
     ctx.strokeStyle = node.active;
     ctx.stroke();
+
+    // Inner energy bezel for a structured reactor-tile look
+    const inset = 10;
+    drawRoundedRect(
+      node.x + inset,
+      node.y + inset,
+      node.size - inset * 2,
+      node.size - inset * 2,
+      r - 6
+    );
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${0.12 + node.glow * 0.25})`;
+    ctx.stroke();
     ctx.restore();
 
     // Node key label
-    ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
+    ctx.fillStyle = "rgba(226, 232, 240, 0.9)";
     ctx.font = "700 22px 'Segoe UI', system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -286,13 +304,94 @@ function drawNodes() {
   });
 }
 
-function drawStatusBanner() {
-  if (state.mode !== "READY") return;
-  const { logicalWidth, logicalHeight } = CONFIG.canvas;
-  ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
-  ctx.font = "600 14px 'Segoe UI', system-ui, sans-serif";
+function drawStatusStrip() {
+  const { logicalWidth } = CONFIG.canvas;
+  const cx = logicalWidth / 2;
+  const y = CONFIG.layout.statusBarY;
+  const isActive = state.mode === "ACTIVE";
+
+  // Top translucent pill container
+  ctx.save();
+  drawRoundedRect(cx - 150, y - 16, 300, 32, 16);
+  ctx.fillStyle = "rgba(7, 13, 26, 0.78)";
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = isActive ? "rgba(52, 211, 153, 0.4)" : "rgba(56, 189, 248, 0.25)";
+  ctx.stroke();
+
+  // Status text
+  ctx.fillStyle = isActive ? "#34d399" : "#38bdf8";
+  ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("PRESS START REACTOR TO INITIALIZE", logicalWidth / 2, logicalHeight - 28);
+  ctx.textBaseline = "middle";
+  ctx.fillText(isActive ? "REACTOR ONLINE • READY" : "CORE STANDBY", cx - 34, y);
+
+  // Placeholder pattern progress pips (for future sequence length)
+  const totalPips = Math.max(3, state.level + 2);
+  const pipStartX = cx + 68;
+  const pipGap = 13;
+  for (let i = 0; i < Math.min(totalPips, 6); i++) {
+    ctx.beginPath();
+    ctx.arc(pipStartX + i * pipGap, y, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = isActive && i === 0 ? "#34d399" : "rgba(148, 163, 184, 0.3)";
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawSideGauges() {
+  const { logicalWidth, logicalHeight } = CONFIG.canvas;
+  const { gaugeOffsetX, gaugeWidth, gaugeHeight } = CONFIG.layout;
+  const cx = logicalWidth / 2;
+  const cy = logicalHeight / 2 + (CONFIG.grid.offsetY || 0);
+  const isActive = state.mode === "ACTIVE";
+  const level = isActive ? 0.65 + 0.1 * Math.sin(state.time * 2.2) : 0.22;
+
+  const drawGauge = (x, label, color) => {
+    const topY = cy - gaugeHeight / 2;
+    ctx.save();
+    // Track
+    drawRoundedRect(x - gaugeWidth / 2, topY, gaugeWidth, gaugeHeight, 7);
+    ctx.fillStyle = "rgba(7, 13, 26, 0.78)";
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.22)";
+    ctx.stroke();
+
+    // Fill bar
+    const fillH = Math.max(12, (gaugeHeight - 6) * level);
+    drawRoundedRect(
+      x - gaugeWidth / 2 + 3,
+      topY + gaugeHeight - 3 - fillH,
+      gaugeWidth - 6,
+      fillH,
+      4
+    );
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    // Label below gauge
+    ctx.fillStyle = "rgba(148, 163, 184, 0.75)";
+    ctx.font = "700 9px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(label, x, topY + gaugeHeight + 16);
+    ctx.restore();
+  };
+
+  drawGauge(cx - gaugeOffsetX, "CORE", isActive ? "#38bdf8" : "rgba(56, 189, 248, 0.45)");
+  drawGauge(cx + gaugeOffsetX, "SYNC", isActive ? "#34d399" : "rgba(52, 211, 153, 0.45)");
+}
+
+function drawStatusBanner() {
+  const { logicalWidth } = CONFIG.canvas;
+  const text =
+    state.mode === "READY"
+      ? "PRESS START REACTOR TO INITIALIZE"
+      : "GRID ARMED • AWAITING PATTERN SEQUENCE";
+  ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+  ctx.font = "600 13px 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(text, logicalWidth / 2, CONFIG.layout.cueBarY);
 }
 
 function update(dt) {
@@ -316,6 +415,8 @@ function update(dt) {
 
 function render() {
   drawBackground();
+  drawStatusStrip();
+  drawSideGauges();
   drawNodes();
   drawStatusBanner();
 }

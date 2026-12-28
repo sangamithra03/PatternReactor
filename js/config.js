@@ -6,9 +6,18 @@ export const CONFIG = {
   grid: {
     rows: 2,
     cols: 2,
-    nodeSize: 132,
-    gap: 28,
+    nodeSize: 126,
+    gap: 24,
     cornerRadius: 18,
+    offsetY: 12,
+  },
+  layout: {
+    padPadding: 22,
+    statusBarY: 42,
+    cueBarY: 504,
+    gaugeOffsetX: 196,
+    gaugeWidth: 14,
+    gaugeHeight: 200,
   },
   colors: {
     background: "#050911",
