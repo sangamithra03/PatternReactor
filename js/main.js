@@ -42,6 +42,7 @@ const state = {
   selectedIndex: -1,
   feedback: null, // { type: "correct" | "wrong", text: string, timer: number }
   nextPuzzleTimer: 0,
+  puzzleTimer: 0,
 };
 
 function createParticles() {
@@ -400,11 +401,20 @@ function drawStatusStrip() {
   ctx.stroke();
 
   // Status text
+  const levelCfg = getLevelConfig(state.level);
+  const timerLabel =
+    isActive && levelCfg?.timeLimit
+      ? ` • ${Math.max(0, Math.ceil(state.puzzleTimer))}s`
+      : "";
   ctx.fillStyle = isActive ? "#34d399" : "#38bdf8";
   ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(isActive ? "REACTOR ONLINE • READY" : "CORE STANDBY", cx - 34, y);
+  ctx.fillText(
+    isActive ? `LVL ${state.level}${timerLabel}` : "CORE STANDBY",
+    cx - 34,
+    y
+  );
 
   // Placeholder pattern progress pips (for future sequence length)
   const totalPips = Math.max(3, state.level + 2);
@@ -614,6 +624,32 @@ function update(dt) {
     if (state.nextPuzzleTimer <= 0 && state.mode === "ACTIVE") {
       state.selectedIndex = -1;
       state.puzzle = generatePattern(state.level);
+      const nextCfg = getLevelConfig(state.level);
+      state.puzzleTimer = nextCfg?.timeLimit || 0;
+    }
+  } else if (state.mode === "ACTIVE" && state.puzzle) {
+    const levelCfg = getLevelConfig(state.level);
+    if (levelCfg?.timeLimit && state.puzzleTimer > 0) {
+      state.puzzleTimer -= dt;
+      if (state.puzzleTimer <= 0) {
+        state.stability = Math.max(0, state.stability - 12);
+        state.puzzleTimer = levelCfg.timeLimit;
+        if (state.stability <= 0) {
+          state.mode = "OVERLOAD";
+          state.feedback = {
+            type: "wrong",
+            text: "✕ TIME OUT • CORE OVERLOAD — PRESS RESET",
+            timer: 99,
+          };
+        } else {
+          state.feedback = {
+            type: "wrong",
+            text: `⏱ TIME UP • STABILITY -12% (${Math.round(state.stability)}% LEFT)`,
+            timer: 0.75,
+          };
+        }
+        syncUI();
+      }
     }
   }
 

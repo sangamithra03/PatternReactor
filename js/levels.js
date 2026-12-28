@@ -50,6 +50,21 @@ export const LEVELS = [
       { id: "l4-bot2", type: "moving", baseX: 344, y: 462, w: 24, h: 8, range: 118, speed: 2.8, phase: Math.PI / 2 },
     ],
   },
+  {
+    id: 5,
+    name: "Surge Protocol",
+    description: "Combined pattern types with a gentle time limit and reactor pressure.",
+    goal: 5,
+    timeLimit: 15,
+    hint: "LEVEL 5 • SURGE PROTOCOL: SOLVE BEFORE THE TIMER EXPIRES",
+    templates: ["ABC", "AAB", "ABCD"],
+    obstacles: [
+      { id: "l5-tl", type: "static", x: 182, y: 148, w: 28, h: 12 },
+      { id: "l5-br", type: "static", x: 510, y: 416, w: 28, h: 12 },
+      { id: "l5-top", type: "moving", baseX: 344, y: 126, w: 38, h: 10, range: 142, speed: 2.3, phase: 0 },
+      { id: "l5-bot", type: "moving", baseX: 344, y: 448, w: 38, h: 10, range: 142, speed: 2.3, phase: Math.PI },
+    ],
+  },
 ];
 
 export function getLevelConfig(levelNumber) {
