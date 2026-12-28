@@ -32,12 +32,53 @@
     <main class="stage">
       <div class="canvas-frame">
         <canvas id="gameCanvas" width="720" height="540" aria-label="Pattern Reactor gameplay canvas"></canvas>
+
+        <!-- Screen Overlay: Main Menu / Instructions / About -->
+        <div class="overlay" id="menuOverlay" aria-live="polite">
+          <!-- Main Menu View -->
+          <section class="panel view is-active" id="mainMenuView" aria-label="Main menu">
+            <p class="eyebrow">CORE SEQUENCE SYSTEM</p>
+            <h2 class="menu-title">Pattern <span>Reactor</span></h2>
+            <p class="menu-subtitle">Stabilize the reactor core by memorizing and repeating glowing energy patterns.</p>
+            <div class="menu-actions">
+              <button id="playBtn" class="btn btn-primary btn-lg" type="button">Play</button>
+              <button id="instructionsBtn" class="btn btn-secondary btn-lg" type="button">Instructions</button>
+              <button id="aboutBtn" class="btn btn-secondary btn-lg" type="button">About</button>
+            </div>
+          </section>
+
+          <!-- Instructions View -->
+          <section class="panel view" id="instructionsView" aria-label="Instructions" hidden>
+            <h2 class="panel-title">Instructions</h2>
+            <ul class="info-list">
+              <li>Watch the 4 reactor nodes (<strong>Q</strong>, <strong>W</strong>, <strong>A</strong>, <strong>S</strong>) light up in sequence.</li>
+              <li>Repeat the exact pattern by clicking the nodes or pressing the matching keys.</li>
+              <li>Each successful round advances the reactor level and extends the pattern.</li>
+              <li>Stay sharp—one wrong signal destabilizes the core!</li>
+            </ul>
+            <button class="btn btn-primary" type="button" data-back="menu">Back to Menu</button>
+          </section>
+
+          <!-- About View -->
+          <section class="panel view" id="aboutView" aria-label="About" hidden>
+            <h2 class="panel-title">About</h2>
+            <p class="info-text">
+              <strong>Pattern Reactor</strong> is a fast-paced sci-fi memory and reaction puzzle game built with
+              HTML5 Canvas, CSS, and vanilla JavaScript.
+            </p>
+            <p class="info-text">
+              Designed in phases with clean modular architecture and a glowing reactor core interface.
+            </p>
+            <button class="btn btn-primary" type="button" data-back="menu">Back to Menu</button>
+          </section>
+        </div>
       </div>
     </main>
 
-    <footer class="controls">
+    <footer class="controls" id="gameControls" hidden>
       <button id="startBtn" class="btn btn-primary" type="button">Start Reactor</button>
       <button id="resetBtn" class="btn btn-secondary" type="button">Reset</button>
+      <button id="menuBtn" class="btn btn-secondary" type="button">Main Menu</button>
     </footer>
   </div>
 

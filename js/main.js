@@ -10,6 +10,18 @@ const ui = {
   statusDot: document.getElementById("statusDot"),
   startBtn: document.getElementById("startBtn"),
   resetBtn: document.getElementById("resetBtn"),
+  menuBtn: document.getElementById("menuBtn"),
+  gameControls: document.getElementById("gameControls"),
+  menuOverlay: document.getElementById("menuOverlay"),
+  playBtn: document.getElementById("playBtn"),
+  instructionsBtn: document.getElementById("instructionsBtn"),
+  aboutBtn: document.getElementById("aboutBtn"),
+  backBtns: document.querySelectorAll("[data-back='menu']"),
+  views: {
+    menu: document.getElementById("mainMenuView"),
+    instructions: document.getElementById("instructionsView"),
+    about: document.getElementById("aboutView"),
+  },
 };
 
 const state = {
@@ -325,6 +337,33 @@ function syncUI() {
   ui.startBtn.textContent = state.mode === "ACTIVE" ? "Reactor Online" : "Start Reactor";
 }
 
+function showMenuView(targetKey) {
+  Object.entries(ui.views).forEach(([key, el]) => {
+    const isTarget = key === targetKey;
+    if (isTarget) {
+      el.hidden = false;
+      requestAnimationFrame(() => el.classList.add("is-active"));
+    } else {
+      el.classList.remove("is-active");
+      el.hidden = true;
+    }
+  });
+}
+
+function openMenu() {
+  state.mode = "READY";
+  ui.menuOverlay.classList.remove("is-hidden");
+  ui.gameControls.hidden = true;
+  showMenuView("menu");
+  syncUI();
+}
+
+function playFromMenu() {
+  ui.menuOverlay.classList.add("is-hidden");
+  ui.gameControls.hidden = false;
+  startGame();
+}
+
 function startGame() {
   state.mode = "ACTIVE";
   syncUI();
@@ -337,11 +376,17 @@ function resetGame() {
   syncUI();
 }
 
+ui.playBtn.addEventListener("click", playFromMenu);
+ui.instructionsBtn.addEventListener("click", () => showMenuView("instructions"));
+ui.aboutBtn.addEventListener("click", () => showMenuView("about"));
+ui.backBtns.forEach((btn) => btn.addEventListener("click", () => showMenuView("menu")));
+
 ui.startBtn.addEventListener("click", startGame);
 ui.resetBtn.addEventListener("click", resetGame);
+ui.menuBtn.addEventListener("click", openMenu);
 
 setupCanvas();
 buildNodes();
 createParticles();
-syncUI();
+openMenu();
 requestAnimationFrame(gameLoop);

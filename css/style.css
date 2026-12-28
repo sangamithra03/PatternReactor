@@ -107,6 +107,7 @@ body {
 }
 
 .canvas-frame {
+  position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
   background: #060a12;
@@ -123,10 +124,118 @@ body {
   cursor: pointer;
 }
 
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(5, 9, 17, 0.72);
+  backdrop-filter: blur(6px);
+  opacity: 1;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+.overlay.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.panel {
+  width: min(460px, 100%);
+  padding: 2rem 2.25rem;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 0 36px rgba(56, 189, 248, 0.14);
+}
+
+.view {
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.view.is-active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  color: var(--accent-cyan);
+  margin-bottom: 0.5rem;
+}
+
+.menu-title {
+  font-size: 2.15rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.65rem;
+}
+
+.menu-title span {
+  color: var(--accent-cyan);
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+}
+
+.menu-subtitle {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 1.65rem;
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.panel-title {
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 1rem;
+}
+
+.info-list {
+  text-align: left;
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  margin: 0 auto 1.5rem;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.info-text {
+  font-size: 0.94rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: 1rem;
+}
+
+.info-text strong {
+  color: var(--text-primary);
+}
+
 .controls {
   display: flex;
   justify-content: center;
   gap: 0.85rem;
+}
+
+.controls[hidden] {
+  display: none;
 }
 
 .btn {
@@ -137,7 +246,13 @@ body {
   font-weight: 600;
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-lg {
+  width: 100%;
+  padding: 0.78rem 1.5rem;
+  font-size: 0.95rem;
 }
 
 .btn:active {
