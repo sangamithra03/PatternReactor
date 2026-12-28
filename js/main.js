@@ -14,6 +14,7 @@ const ui = {
   state: document.getElementById("stateValue"),
   statusDot: document.getElementById("statusDot"),
   startBtn: document.getElementById("startBtn"),
+  pauseBtn: document.getElementById("pauseBtn"),
   resetBtn: document.getElementById("resetBtn"),
   menuBtn: document.getElementById("menuBtn"),
   gameControls: document.getElementById("gameControls"),
@@ -91,6 +92,7 @@ const state = {
   nextPuzzleTimer: 0,
   puzzleTimer: 0,
   hazardCooldown: 0,
+  paused: false,
 };
 
 function createParticles() {
@@ -691,6 +693,7 @@ function drawStatusBanner() {
 }
 
 function update(dt) {
+  if (state.paused) return;
   state.time += dt;
   if (state.hazardCooldown > 0) state.hazardCooldown -= dt;
 
@@ -761,6 +764,34 @@ function update(dt) {
   });
 }
 
+function drawPauseOverlay() {
+  if (!state.paused) return;
+  const { logicalWidth, logicalHeight } = CONFIG.canvas;
+  ctx.save();
+  ctx.fillStyle = "rgba(5, 9, 17, 0.58)";
+  ctx.fillRect(0, 0, logicalWidth, logicalHeight);
+
+  const cx = logicalWidth / 2;
+  const cy = logicalHeight / 2;
+  drawRoundedRect(cx - 120, cy - 42, 240, 84, 14);
+  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+  ctx.stroke();
+
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "800 22px 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("PAUSED", cx, cy - 8);
+
+  ctx.fillStyle = "rgba(148, 163, 184, 0.9)";
+  ctx.font = "600 12px 'Segoe UI', system-ui, sans-serif";
+  ctx.fillText("PRESS P OR RESUME TO CONTINUE", cx, cy + 18);
+  ctx.restore();
+}
+
 function render() {
   drawBackground();
   drawStatusStrip();
@@ -769,6 +800,7 @@ function render() {
   drawObstacles();
   drawNodes();
   drawStatusBanner();
+  drawPauseOverlay();
 }
 
 function gameLoop(timestamp) {
@@ -797,9 +829,13 @@ function syncUI() {
       ui.timer.style.color = "#38bdf8";
     }
   }
-  ui.state.textContent = state.mode;
-  ui.statusDot.classList.toggle("active", state.mode === "ACTIVE");
+  ui.state.textContent = state.paused ? "PAUSED" : state.mode;
+  ui.statusDot.classList.toggle("active", state.mode === "ACTIVE" && !state.paused);
   ui.startBtn.textContent = state.mode === "ACTIVE" ? "Reactor Online" : "Start Reactor";
+  if (ui.pauseBtn) {
+    ui.pauseBtn.disabled = state.mode !== "ACTIVE";
+    ui.pauseBtn.textContent = state.paused ? "Resume" : "Pause";
+  }
 }
 
 function renderLevelSelect() {
@@ -858,10 +894,18 @@ function playFromMenu() {
   startGame();
 }
 
+function togglePause() {
+  if (state.mode !== "ACTIVE") return;
+  state.paused = !state.paused;
+  syncUI();
+}
+
 function startGame() {
   state.mode = "ACTIVE";
+  state.paused = false;
   state.levelProgress = 0;
   state.stability = 100;
+  state.hazardCooldown = 0;
   state.feedback = null;
   state.selectedIndex = -1;
   state.puzzle = generatePattern(state.level);
@@ -872,15 +916,18 @@ function startGame() {
 
 function resetGame() {
   state.mode = "READY";
+  state.paused = false;
   state.score = 0;
   state.streak = 0;
   state.level = 1;
   state.levelProgress = 0;
   state.stability = 100;
+  state.hazardCooldown = 0;
   state.puzzle = null;
   state.feedback = null;
   state.selectedIndex = -1;
   state.nextPuzzleTimer = 0;
+  state.puzzleTimer = 0;
   syncUI();
 }
 
@@ -1005,7 +1052,7 @@ canvas.addEventListener("pointerleave", () => {
 });
 
 canvas.addEventListener("pointerdown", (event) => {
-  if (state.mode !== "ACTIVE") return;
+  if (state.mode !== "ACTIVE" || state.paused) return;
   const { x, y } = getCanvasPoint(event);
   if (checkHazardHit(x, y)) return;
   const idx = hitTestNode(x, y);
@@ -1013,8 +1060,13 @@ canvas.addEventListener("pointerdown", (event) => {
 });
 
 window.addEventListener("keydown", (event) => {
-  if (state.mode !== "ACTIVE" || !ui.menuOverlay.classList.contains("is-hidden")) return;
+  if (!ui.menuOverlay.classList.contains("is-hidden")) return;
   const key = event.key.toUpperCase();
+  if (key === "P" || key === "ESCAPE") {
+    togglePause();
+    return;
+  }
+  if (state.mode !== "ACTIVE" || state.paused) return;
   const idx = state.nodes.findIndex((node) => node.label === key);
   if (idx >= 0) handleNodeSelection(idx);
 });
@@ -1026,6 +1078,7 @@ ui.aboutBtn.addEventListener("click", () => showMenuView("about"));
 ui.backBtns.forEach((btn) => btn.addEventListener("click", () => showMenuView("menu")));
 
 ui.startBtn.addEventListener("click", startGame);
+ui.pauseBtn.addEventListener("click", togglePause);
 ui.resetBtn.addEventListener("click", resetGame);
 ui.menuBtn.addEventListener("click", openMenu);
 
