@@ -30,7 +30,15 @@ const ui = {
     levels: document.getElementById("levelSelectView"),
     instructions: document.getElementById("instructionsView"),
     about: document.getElementById("aboutView"),
+    victory: document.getElementById("victoryView"),
+    gameOver: document.getElementById("gameOverView"),
   },
+  victoryScore: document.getElementById("victoryScore"),
+  victoryStatus: document.getElementById("victoryStatus"),
+  victoryReplayBtn: document.getElementById("victoryReplayBtn"),
+  gameOverScore: document.getElementById("gameOverScore"),
+  gameOverStatus: document.getElementById("gameOverStatus"),
+  retryBtn: document.getElementById("retryBtn"),
 };
 
 const STORAGE_KEY = "patternReactor.progress";
@@ -615,6 +623,22 @@ function pointInRect(px, py, rect) {
   return px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h;
 }
 
+function showResultScreen(type) {
+  state.paused = false;
+  ui.menuOverlay.classList.remove("is-hidden");
+  ui.gameControls.hidden = true;
+  if (type === "victory") {
+    ui.victoryScore.textContent = String(state.score);
+    ui.victoryStatus.textContent = `STABILIZED (${Math.round(state.stability)}%)`;
+    showMenuView("victory");
+  } else {
+    ui.gameOverScore.textContent = String(state.score);
+    ui.gameOverStatus.textContent = `OVERLOADED (LVL ${state.level})`;
+    showMenuView("gameOver");
+  }
+  syncUI();
+}
+
 function checkHazardHit(x, y) {
   if (state.mode !== "ACTIVE" || state.hazardCooldown > 0) return false;
   const levelCfg = getLevelConfig(state.level);
@@ -629,19 +653,15 @@ function checkHazardHit(x, y) {
       state.stability = Math.max(0, state.stability - 10);
       if (state.stability <= 0) {
         state.mode = "OVERLOAD";
-        state.feedback = {
-          type: "wrong",
-          text: "⚠ HAZARD OVERLOAD • PRESS RESET TO RESTART",
-          timer: 99,
-        };
+        showResultScreen("gameOver");
       } else {
         state.feedback = {
           type: "wrong",
           text: `⚠ HAZARD CONTACT • STABILITY -10% (${Math.round(state.stability)}% LEFT)`,
           timer: 0.7,
         };
+        syncUI();
       }
-      syncUI();
       return true;
     }
   }
@@ -992,11 +1012,7 @@ function handleNodeSelection(index) {
 
       if (state.level >= LEVELS.length) {
         state.mode = "VICTORY";
-        state.feedback = {
-          type: "correct",
-          text: `★ REACTOR STABILIZED! FINAL SCORE: ${state.score}`,
-          timer: 999,
-        };
+        showResultScreen("victory");
       } else {
         state.level += 1;
         state.levelProgress = 0;
@@ -1021,19 +1037,15 @@ function handleNodeSelection(index) {
     state.stability = Math.max(0, state.stability - 20);
     if (state.stability <= 0) {
       state.mode = "OVERLOAD";
-      state.feedback = {
-        type: "wrong",
-        text: "✕ CORE OVERLOAD • PRESS RESET TO RESTART",
-        timer: 99,
-      };
+      showResultScreen("gameOver");
     } else {
       state.feedback = {
         type: "wrong",
         text: `✕ INCORRECT • STABILITY -20% (${Math.round(state.stability)}% LEFT)`,
         timer: 0.75,
       };
+      syncUI();
     }
-    syncUI();
   }
 }
 
@@ -1069,6 +1081,17 @@ window.addEventListener("keydown", (event) => {
   if (state.mode !== "ACTIVE" || state.paused) return;
   const idx = state.nodes.findIndex((node) => node.label === key);
   if (idx >= 0) handleNodeSelection(idx);
+});
+
+ui.victoryReplayBtn.addEventListener("click", () => {
+  state.score = 0;
+  state.streak = 0;
+  state.level = 1;
+  playFromMenu();
+});
+ui.retryBtn.addEventListener("click", () => {
+  state.streak = 0;
+  playFromMenu();
 });
 
 ui.playBtn.addEventListener("click", playFromMenu);

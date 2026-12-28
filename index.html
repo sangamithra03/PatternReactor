@@ -114,6 +114,46 @@
             </p>
             <button class="btn btn-primary" type="button" data-back="menu">Back to Menu</button>
           </section>
+
+          <!-- Victory View -->
+          <section class="panel view" id="victoryView" aria-label="Victory" hidden>
+            <p class="eyebrow" style="color: var(--accent-emerald);">MISSION COMPLETE</p>
+            <h2 class="panel-title" style="color: var(--accent-emerald);">Reactor Stabilized!</h2>
+            <div class="instruction-grid">
+              <div class="instruction-block" style="text-align: center;">
+                <h3>Final Score</h3>
+                <p id="victoryScore" style="font-size: 1.35rem; font-weight: 800; color: var(--accent-cyan);">0</p>
+              </div>
+              <div class="instruction-block" style="text-align: center;">
+                <h3>Reactor Status</h3>
+                <p id="victoryStatus" style="font-size: 1rem; font-weight: 700; color: var(--accent-emerald);">STABILIZED</p>
+              </div>
+            </div>
+            <div class="menu-actions" style="flex-direction: row; justify-content: center;">
+              <button id="victoryReplayBtn" class="btn btn-primary" type="button">Play Again</button>
+              <button class="btn btn-secondary" type="button" data-back="menu">Main Menu</button>
+            </div>
+          </section>
+
+          <!-- Game Over View -->
+          <section class="panel view" id="gameOverView" aria-label="Game Over" hidden>
+            <p class="eyebrow" style="color: var(--accent-rose);">CORE FAILURE</p>
+            <h2 class="panel-title" style="color: var(--accent-rose);">Reactor Overloaded</h2>
+            <div class="instruction-grid">
+              <div class="instruction-block" style="text-align: center;">
+                <h3>Final Score</h3>
+                <p id="gameOverScore" style="font-size: 1.35rem; font-weight: 800; color: var(--accent-cyan);">0</p>
+              </div>
+              <div class="instruction-block" style="text-align: center;">
+                <h3>Reactor Status</h3>
+                <p id="gameOverStatus" style="font-size: 1rem; font-weight: 700; color: var(--accent-rose);">OVERLOADED</p>
+              </div>
+            </div>
+            <div class="menu-actions" style="flex-direction: row; justify-content: center;">
+              <button id="retryBtn" class="btn btn-primary" type="button">Retry Level</button>
+              <button class="btn btn-secondary" type="button" data-back="menu">Main Menu</button>
+            </div>
+          </section>
         </div>
       </div>
     </main>
