@@ -17,21 +17,58 @@ const ui = {
   gameControls: document.getElementById("gameControls"),
   menuOverlay: document.getElementById("menuOverlay"),
   playBtn: document.getElementById("playBtn"),
+  levelsBtn: document.getElementById("levelsBtn"),
+  levelGrid: document.getElementById("levelGrid"),
   instructionsBtn: document.getElementById("instructionsBtn"),
   aboutBtn: document.getElementById("aboutBtn"),
   backBtns: document.querySelectorAll("[data-back='menu']"),
   views: {
     menu: document.getElementById("mainMenuView"),
+    levels: document.getElementById("levelSelectView"),
     instructions: document.getElementById("instructionsView"),
     about: document.getElementById("aboutView"),
   },
 };
 
+const STORAGE_KEY = "patternReactor.progress";
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { unlockedLevel: 1, completedLevels: [] };
+    const parsed = JSON.parse(raw);
+    return {
+      unlockedLevel: Math.max(1, Math.min(LEVELS.length, Number(parsed.unlockedLevel) || 1)),
+      completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [],
+    };
+  } catch {
+    return { unlockedLevel: 1, completedLevels: [] };
+  }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        unlockedLevel: state.unlockedLevel,
+        completedLevels: state.completedLevels,
+      })
+    );
+  } catch {
+    // Ignore storage errors (e.g. private browsing restrictions)
+  }
+}
+
+const initialProgress = loadProgress();
+
 const state = {
-  mode: "READY", // READY | ACTIVE | OVERLOAD
+  mode: "READY", // READY | ACTIVE | OVERLOAD | VICTORY
   score: 0,
   level: 1,
   levelProgress: 0,
+  unlockedLevel: initialProgress.unlockedLevel,
+  completedLevels: initialProgress.completedLevels,
   stability: 100,
   time: 0,
   lastTimestamp: 0,
@@ -697,7 +734,36 @@ function syncUI() {
   ui.startBtn.textContent = state.mode === "ACTIVE" ? "Reactor Online" : "Start Reactor";
 }
 
+function renderLevelSelect() {
+  if (!ui.levelGrid) return;
+  ui.levelGrid.innerHTML = "";
+
+  LEVELS.forEach((lvl) => {
+    const isCompleted = state.completedLevels.includes(lvl.id);
+    const isUnlocked = lvl.id <= state.unlockedLevel;
+    const status = isCompleted ? "completed" : isUnlocked ? "available" : "locked";
+
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = `level-card is-${status}`;
+    card.disabled = !isUnlocked;
+    card.innerHTML = `
+      <span class="level-num">LVL ${lvl.id}</span>
+      <span class="level-name">${lvl.name}</span>
+      <span class="level-badge ${status}">${status.toUpperCase()}</span>
+    `;
+    if (isUnlocked) {
+      card.addEventListener("click", () => {
+        state.level = lvl.id;
+        playFromMenu();
+      });
+    }
+    ui.levelGrid.appendChild(card);
+  });
+}
+
 function showMenuView(targetKey) {
+  if (targetKey === "levels") renderLevelSelect();
   Object.entries(ui.views).forEach(([key, el]) => {
     const isTarget = key === targetKey;
     if (isTarget) {
@@ -787,6 +853,14 @@ function handleNodeSelection(index) {
     state.stability = Math.min(100, state.stability + 8);
 
     if (state.levelProgress >= goal) {
+      if (!state.completedLevels.includes(state.level)) {
+        state.completedLevels.push(state.level);
+      }
+      if (state.level < LEVELS.length && state.level + 1 > state.unlockedLevel) {
+        state.unlockedLevel = state.level + 1;
+      }
+      saveProgress();
+
       if (state.level >= LEVELS.length) {
         state.mode = "VICTORY";
         state.feedback = {
@@ -862,6 +936,7 @@ window.addEventListener("keydown", (event) => {
 });
 
 ui.playBtn.addEventListener("click", playFromMenu);
+ui.levelsBtn.addEventListener("click", () => showMenuView("levels"));
 ui.instructionsBtn.addEventListener("click", () => showMenuView("instructions"));
 ui.aboutBtn.addEventListener("click", () => showMenuView("about"));
 ui.backBtns.forEach((btn) => btn.addEventListener("click", () => showMenuView("menu")));

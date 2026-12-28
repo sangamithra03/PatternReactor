@@ -46,9 +46,17 @@
             <p class="menu-subtitle">Stabilize the reactor core by memorizing and repeating glowing energy patterns.</p>
             <div class="menu-actions">
               <button id="playBtn" class="btn btn-primary btn-lg" type="button">Play</button>
+              <button id="levelsBtn" class="btn btn-secondary btn-lg" type="button">Levels</button>
               <button id="instructionsBtn" class="btn btn-secondary btn-lg" type="button">Instructions</button>
               <button id="aboutBtn" class="btn btn-secondary btn-lg" type="button">About</button>
             </div>
+          </section>
+
+          <!-- Level Select View -->
+          <section class="panel panel-wide view" id="levelSelectView" aria-label="Select Level" hidden>
+            <h2 class="panel-title">Select Level</h2>
+            <div class="level-grid" id="levelGrid"></div>
+            <button class="btn btn-primary" type="button" data-back="menu">Back to Menu</button>
           </section>
 
           <!-- Instructions View -->

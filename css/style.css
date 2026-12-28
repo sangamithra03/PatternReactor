@@ -293,6 +293,84 @@ body {
   }
 }
 
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.level-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.85rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(7, 13, 26, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.level-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.level-card.is-completed {
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.level-card.is-locked {
+  opacity: 0.45;
+  border-color: rgba(148, 163, 184, 0.25);
+  cursor: not-allowed;
+}
+
+.level-num {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.level-name {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.level-badge {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.18rem 0.45rem;
+  border-radius: 999px;
+  margin-top: 0.15rem;
+}
+
+.level-badge.available {
+  color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.15);
+}
+
+.level-badge.completed {
+  color: var(--accent-emerald);
+  background: rgba(52, 211, 153, 0.16);
+}
+
+.level-badge.locked {
+  color: var(--text-muted);
+  background: rgba(148, 163, 184, 0.14);
+}
+
+@media (max-width: 560px) {
+  .level-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .info-text {
   font-size: 0.94rem;
   color: var(--text-muted);
