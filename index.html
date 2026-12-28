@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pattern Reactor</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud-header">
+      <div class="brand">
+        <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+        <h1>Pattern Reactor</h1>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="label">Score</span>
+          <span class="value" id="scoreValue">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">Level</span>
+          <span class="value" id="levelValue">1</span>
+        </div>
+        <div class="stat">
+          <span class="label">State</span>
+          <span class="value" id="stateValue">READY</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div class="canvas-frame">
+        <canvas id="gameCanvas" width="720" height="540" aria-label="Pattern Reactor gameplay canvas"></canvas>
+      </div>
+    </main>
+
+    <footer class="controls">
+      <button id="startBtn" class="btn btn-primary" type="button">Start Reactor</button>
+      <button id="resetBtn" class="btn btn-secondary" type="button">Reset</button>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
