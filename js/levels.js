@@ -37,6 +37,19 @@ export const LEVELS = [
       { id: "l3-br", type: "static", x: 508, y: 416, w: 28, h: 12 },
     ],
   },
+  {
+    id: 4,
+    name: "Flux Drift",
+    description: "Mixed pattern sequences with multiple moving hazards.",
+    goal: 5,
+    hint: "LEVEL 4 • MIXED SEQUENCES: OBSERVE CAREFULLY BEFORE SELECTING",
+    templates: ["AB", "ABC", "AAB", "ABCD"],
+    obstacles: [
+      { id: "l4-top", type: "moving", baseX: 344, y: 126, w: 36, h: 10, range: 138, speed: 2.1, phase: 0 },
+      { id: "l4-bot1", type: "moving", baseX: 344, y: 446, w: 32, h: 10, range: 142, speed: 2.2, phase: Math.PI },
+      { id: "l4-bot2", type: "moving", baseX: 344, y: 462, w: 24, h: 8, range: 118, speed: 2.8, phase: Math.PI / 2 },
+    ],
+  },
 ];
 
 export function getLevelConfig(levelNumber) {
