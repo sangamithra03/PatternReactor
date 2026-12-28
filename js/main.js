@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { generatePattern } from "./patternGenerator.js";
+import { getLevelConfig } from "./levels.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -30,6 +31,7 @@ const state = {
   mode: "READY", // READY | ACTIVE | OVERLOAD
   score: 0,
   level: 1,
+  levelProgress: 0,
   stability: 100,
   time: 0,
   lastTimestamp: 0,
@@ -541,8 +543,29 @@ function drawSequenceStrip() {
   ctx.restore();
 }
 
+function drawObstacles() {
+  const levelCfg = getLevelConfig(state.level);
+  if (!levelCfg?.obstacles?.length) return;
+
+  ctx.save();
+  for (const obs of levelCfg.obstacles) {
+    drawRoundedRect(obs.x, obs.y, obs.w, obs.h, 5);
+    ctx.fillStyle = "rgba(251, 113, 133, 0.24)";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(251, 113, 133, 0.72)";
+    ctx.stroke();
+
+    // Subtle hazard notch
+    ctx.fillStyle = "rgba(251, 113, 133, 0.65)";
+    ctx.fillRect(obs.x + 6, obs.y + obs.h / 2 - 1, obs.w - 12, 2);
+  }
+  ctx.restore();
+}
+
 function drawStatusBanner() {
   const { logicalWidth } = CONFIG.canvas;
+  const levelCfg = getLevelConfig(state.level);
   let text = "PRESS START REACTOR TO INITIALIZE";
   let color = "rgba(148, 163, 184, 0.85)";
 
@@ -550,7 +573,10 @@ function drawStatusBanner() {
     text = state.feedback.text;
     color = state.feedback.type === "correct" ? "#34d399" : "#fb7185";
   } else if (state.mode === "ACTIVE" && state.puzzle) {
-    text = `PATTERN: ${state.puzzle.ruleName} • SELECT THE MISSING ELEMENT`;
+    const goal = levelCfg?.goal || 3;
+    text = levelCfg?.hint
+      ? `${levelCfg.hint} (${state.levelProgress}/${goal})`
+      : `PATTERN: ${state.puzzle.ruleName} (${state.levelProgress}/${goal})`;
   }
 
   ctx.fillStyle = color;
@@ -605,6 +631,7 @@ function render() {
   drawStatusStrip();
   drawSequenceStrip();
   drawSideGauges();
+  drawObstacles();
   drawNodes();
   drawStatusBanner();
 }
@@ -657,6 +684,7 @@ function playFromMenu() {
 
 function startGame() {
   state.mode = "ACTIVE";
+  state.levelProgress = 0;
   state.stability = 100;
   state.feedback = null;
   state.selectedIndex = -1;
@@ -668,6 +696,7 @@ function resetGame() {
   state.mode = "READY";
   state.score = 0;
   state.level = 1;
+  state.levelProgress = 0;
   state.stability = 100;
   state.puzzle = null;
   state.feedback = null;
@@ -708,16 +737,30 @@ function handleNodeSelection(index) {
   const result = validateSelection(index, state.puzzle);
 
   if (result.isCorrect) {
+    const levelCfg = getLevelConfig(state.level);
+    const goal = levelCfg?.goal || 3;
     const points = 100 * state.level;
     state.score += points;
-    state.level += 1;
+    state.levelProgress += 1;
     state.stability = Math.min(100, state.stability + 8);
-    state.feedback = {
-      type: "correct",
-      text: `✓ CORRECT! +${points} • STABILITY +8%`,
-      timer: 0.75,
-    };
-    state.nextPuzzleTimer = 0.75;
+
+    if (state.levelProgress >= goal) {
+      state.level += 1;
+      state.levelProgress = 0;
+      state.feedback = {
+        type: "correct",
+        text: `✓ LEVEL CLEARED! +${points} • ADVANCING TO LEVEL ${state.level}`,
+        timer: 0.9,
+      };
+      state.nextPuzzleTimer = 0.9;
+    } else {
+      state.feedback = {
+        type: "correct",
+        text: `✓ CORRECT! +${points} • ${state.levelProgress}/${goal} COMPLETE`,
+        timer: 0.75,
+      };
+      state.nextPuzzleTimer = 0.75;
+    }
     syncUI();
   } else {
     state.stability = Math.max(0, state.stability - 20);
