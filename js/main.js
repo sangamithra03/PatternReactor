@@ -19,7 +19,25 @@ const state = {
   time: 0,
   lastTimestamp: 0,
   nodes: [],
+  particles: [],
 };
+
+function createParticles() {
+  const { logicalWidth, logicalHeight } = CONFIG.canvas;
+  state.particles = Array.from({ length: 24 }, (_, i) => {
+    const angle = (i / 24) * Math.PI * 2 + Math.random() * 0.4;
+    const radius = 215 + Math.random() * 115;
+    return {
+      angle,
+      radius,
+      speed: (0.08 + Math.random() * 0.14) * (i % 2 === 0 ? 1 : -1),
+      size: 1.2 + Math.random() * 2,
+      alpha: 0.2 + Math.random() * 0.35,
+      cx: logicalWidth / 2,
+      cy: logicalHeight / 2,
+    };
+  });
+}
 
 function setupCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -51,9 +69,134 @@ function buildNodes() {
   });
 }
 
+function drawConduits(cx, cy, logicalWidth, logicalHeight) {
+  ctx.save();
+  ctx.strokeStyle = CONFIG.colors.conduit;
+  ctx.lineWidth = 1.5;
+
+  // Four clean horizontal/vertical power conduits leading into the outer ring
+  const ringR = 224;
+  ctx.beginPath();
+  // Top & Bottom
+  ctx.moveTo(cx, 0);
+  ctx.lineTo(cx, cy - ringR);
+  ctx.moveTo(cx, cy + ringR);
+  ctx.lineTo(cx, logicalHeight);
+  // Left & Right
+  ctx.moveTo(0, cy);
+  ctx.lineTo(cx - ringR, cy);
+  ctx.moveTo(cx + ringR, cy);
+  ctx.lineTo(logicalWidth, cy);
+  ctx.stroke();
+
+  // Small terminal nodes where conduits meet the ring
+  ctx.fillStyle = "rgba(56, 189, 248, 0.6)";
+  const points = [
+    [cx, cy - ringR],
+    [cx, cy + ringR],
+    [cx - ringR, cy],
+    [cx + ringR, cy],
+  ];
+  for (const [px, py] of points) {
+    ctx.beginPath();
+    ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCornerBrackets(w, h) {
+  const pad = 20;
+  const len = 26;
+  ctx.save();
+  ctx.strokeStyle = CONFIG.colors.bracket;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  // Top-left
+  ctx.moveTo(pad, pad + len);
+  ctx.lineTo(pad, pad);
+  ctx.lineTo(pad + len, pad);
+  // Top-right
+  ctx.moveTo(w - pad - len, pad);
+  ctx.lineTo(w - pad, pad);
+  ctx.lineTo(w - pad, pad + len);
+  // Bottom-left
+  ctx.moveTo(pad, h - pad - len);
+  ctx.lineTo(pad, h - pad);
+  ctx.lineTo(pad + len, h - pad);
+  // Bottom-right
+  ctx.moveTo(w - pad - len, h - pad);
+  ctx.lineTo(w - pad, h - pad);
+  ctx.lineTo(w - pad, h - pad - len);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawContainmentRings(cx, cy) {
+  const isActive = state.mode === "ACTIVE";
+  const pulse = isActive ? Math.sin(state.time * 2.5) * 4 : 0;
+
+  // Outer dashed ring (slow rotation)
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(state.time * (isActive ? 0.14 : 0.04));
+  ctx.strokeStyle = CONFIG.colors.ring;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([14, 10]);
+  ctx.beginPath();
+  ctx.arc(0, 0, 224 + pulse, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Inner counter-rotating tick ring
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-state.time * (isActive ? 0.1 : 0.03));
+  ctx.strokeStyle = isActive ? CONFIG.colors.ringSecondary : CONFIG.colors.ring;
+  ctx.lineWidth = 2;
+  const innerR = 200;
+  const ticks = 36;
+  ctx.beginPath();
+  for (let i = 0; i < ticks; i++) {
+    const a = (i / ticks) * Math.PI * 2;
+    const tickLen = i % 3 === 0 ? 10 : 5;
+    ctx.moveTo(Math.cos(a) * innerR, Math.sin(a) * innerR);
+    ctx.lineTo(Math.cos(a) * (innerR + tickLen), Math.sin(a) * (innerR + tickLen));
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawParticles() {
+  ctx.save();
+  for (const p of state.particles) {
+    const x = p.cx + Math.cos(p.angle) * p.radius;
+    const y = p.cy + Math.sin(p.angle) * p.radius;
+    ctx.fillStyle = `rgba(125, 211, 252, ${p.alpha})`;
+    ctx.beginPath();
+    ctx.arc(x, y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawBackground() {
   const { logicalWidth, logicalHeight } = CONFIG.canvas;
+  const cx = logicalWidth / 2;
+  const cy = logicalHeight / 2;
+
+  // Base deep space navy
   ctx.fillStyle = CONFIG.colors.background;
+  ctx.fillRect(0, 0, logicalWidth, logicalHeight);
+
+  // Soft radial core glow behind the puzzle area
+  const glowColor =
+    state.mode === "ACTIVE" ? CONFIG.colors.coreGlowActive : CONFIG.colors.coreGlow;
+  const radial = ctx.createRadialGradient(cx, cy, 40, cx, cy, 340);
+  radial.addColorStop(0, glowColor);
+  radial.addColorStop(0.55, "rgba(15, 23, 42, 0.35)");
+  radial.addColorStop(1, "rgba(5, 9, 17, 0)");
+  ctx.fillStyle = radial;
   ctx.fillRect(0, 0, logicalWidth, logicalHeight);
 
   // Subtle blueprint grid
@@ -71,16 +214,22 @@ function drawBackground() {
   }
   ctx.stroke();
 
-  // Concentric reactor core ring
-  const cx = logicalWidth / 2;
-  const cy = logicalHeight / 2;
-  const pulse = state.mode === "ACTIVE" ? Math.sin(state.time * 3) * 6 : 0;
+  // Reactor chamber details kept outside the puzzle grid
+  drawConduits(cx, cy, logicalWidth, logicalHeight);
+  drawContainmentRings(cx, cy);
+  drawParticles();
+  drawCornerBrackets(logicalWidth, logicalHeight);
 
-  ctx.strokeStyle = CONFIG.colors.ring;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 205 + pulse, 0, Math.PI * 2);
+  // Clean recessed dark pad behind the 2x2 puzzle nodes for high clarity
+  const padSize = CONFIG.grid.cols * CONFIG.grid.nodeSize + CONFIG.grid.gap + 40;
+  ctx.save();
+  drawRoundedRect(cx - padSize / 2, cy - padSize / 2, padSize, padSize, 26);
+  ctx.fillStyle = CONFIG.colors.padBackground;
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
   ctx.stroke();
+  ctx.restore();
 }
 
 function drawRoundedRect(x, y, w, h, r) {
@@ -137,6 +286,12 @@ function drawStatusBanner() {
 function update(dt) {
   state.time += dt;
 
+  // Drift ambient energy particles around the containment rings
+  const speedScale = state.mode === "ACTIVE" ? 1.8 : 0.7;
+  for (const p of state.particles) {
+    p.angle += p.speed * speedScale * dt;
+  }
+
   // Placeholder ambient pulse when active
   state.nodes.forEach((node, idx) => {
     if (state.mode === "ACTIVE") {
@@ -187,5 +342,6 @@ ui.resetBtn.addEventListener("click", resetGame);
 
 setupCanvas();
 buildNodes();
+createParticles();
 syncUI();
 requestAnimationFrame(gameLoop);
