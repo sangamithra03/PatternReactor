@@ -485,20 +485,31 @@ function drawSequenceStrip() {
 
     drawRoundedRect(x, sy, slotSize, slotSize, 9);
     if (isMissing) {
-      const pulse = 0.55 + 0.35 * Math.sin(state.time * 4.5);
-      ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
-      ctx.strokeStyle = `rgba(125, 211, 252, ${pulse})`;
-      ctx.stroke();
-      ctx.setLineDash([]);
+      if (state.feedback && state.selectedIndex >= 0) {
+        const picked = CONFIG.colors.nodes[state.selectedIndex];
+        const ok = state.feedback.type === "correct";
+        ctx.fillStyle = picked.base;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = ok ? "#34d399" : "#fb7185";
+        ctx.stroke();
+        drawNodeSymbol(x + slotSize / 2, y, picked.symbol, picked.active, 0, 11);
+      } else {
+        const pulse = 0.55 + 0.35 * Math.sin(state.time * 4.5);
+        ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = `rgba(125, 211, 252, ${pulse})`;
+        ctx.stroke();
+        ctx.setLineDash([]);
 
-      ctx.fillStyle = "#e0f2fe";
-      ctx.font = "800 20px 'Segoe UI', system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("?", x + slotSize / 2, y + 1);
+        ctx.fillStyle = "#e0f2fe";
+        ctx.font = "800 20px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("?", x + slotSize / 2, y + 1);
+      }
     } else {
       const nodeCfg = CONFIG.colors.nodes[nodeIdx];
       ctx.fillStyle = nodeCfg.base;
@@ -654,19 +665,28 @@ function hitTestNode(x, y) {
   );
 }
 
+function validateSelection(selectedIndex, puzzle) {
+  return {
+    isCorrect: selectedIndex === puzzle.answer,
+    expected: puzzle.answer,
+    selected: selectedIndex,
+  };
+}
+
 function handleNodeSelection(index) {
   if (state.mode !== "ACTIVE" || !state.puzzle || state.nextPuzzleTimer > 0) return;
   if (index < 0 || index >= state.nodes.length) return;
 
   state.selectedIndex = index;
+  const result = validateSelection(index, state.puzzle);
 
-  if (index === state.puzzle.answer) {
+  if (result.isCorrect) {
     const points = 100 * state.level;
     state.score += points;
     state.level += 1;
     state.feedback = {
       type: "correct",
-      text: `CORRECT! +${points} • LOADING LEVEL ${state.level}`,
+      text: `✓ CORRECT! +${points} • LOADING LEVEL ${state.level}`,
       timer: 0.75,
     };
     state.nextPuzzleTimer = 0.75;
@@ -674,7 +694,7 @@ function handleNodeSelection(index) {
   } else {
     state.feedback = {
       type: "wrong",
-      text: "WRONG SIGNAL • TRY AGAIN",
+      text: "✕ INCORRECT SIGNAL • TRY AGAIN",
       timer: 0.65,
     };
   }
