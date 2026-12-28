@@ -90,6 +90,7 @@ const state = {
   feedback: null, // { type: "correct" | "wrong", text: string, timer: number }
   nextPuzzleTimer: 0,
   puzzleTimer: 0,
+  hazardCooldown: 0,
 };
 
 function createParticles() {
@@ -600,19 +601,60 @@ function drawSequenceStrip() {
   ctx.restore();
 }
 
+function getObstacleRect(obs, time = state.time) {
+  const x =
+    obs.type === "moving"
+      ? obs.baseX + Math.sin(time * obs.speed + (obs.phase || 0)) * obs.range
+      : obs.x;
+  return { x, y: obs.y, w: obs.w, h: obs.h };
+}
+
+function pointInRect(px, py, rect) {
+  return px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h;
+}
+
+function checkHazardHit(x, y) {
+  if (state.mode !== "ACTIVE" || state.hazardCooldown > 0) return false;
+  const levelCfg = getLevelConfig(state.level);
+  if (!levelCfg?.obstacles?.length) return false;
+
+  for (const obs of levelCfg.obstacles) {
+    if (obs.type !== "moving") continue;
+    const rect = getObstacleRect(obs);
+    if (pointInRect(x, y, rect)) {
+      state.hazardCooldown = 0.8;
+      state.streak = 0;
+      state.stability = Math.max(0, state.stability - 10);
+      if (state.stability <= 0) {
+        state.mode = "OVERLOAD";
+        state.feedback = {
+          type: "wrong",
+          text: "⚠ HAZARD OVERLOAD • PRESS RESET TO RESTART",
+          timer: 99,
+        };
+      } else {
+        state.feedback = {
+          type: "wrong",
+          text: `⚠ HAZARD CONTACT • STABILITY -10% (${Math.round(state.stability)}% LEFT)`,
+          timer: 0.7,
+        };
+      }
+      syncUI();
+      return true;
+    }
+  }
+  return false;
+}
+
 function drawObstacles() {
   const levelCfg = getLevelConfig(state.level);
   if (!levelCfg?.obstacles?.length) return;
 
   ctx.save();
   for (const obs of levelCfg.obstacles) {
-    const x =
-      obs.type === "moving"
-        ? obs.baseX + Math.sin(state.time * obs.speed + (obs.phase || 0)) * obs.range
-        : obs.x;
-    const y = obs.y;
+    const { x, y, w, h } = getObstacleRect(obs);
 
-    drawRoundedRect(x, y, obs.w, obs.h, 5);
+    drawRoundedRect(x, y, w, h, 5);
     ctx.fillStyle = obs.type === "moving" ? "rgba(251, 191, 36, 0.28)" : "rgba(251, 113, 133, 0.24)";
     ctx.fill();
     ctx.lineWidth = 1.5;
@@ -621,7 +663,7 @@ function drawObstacles() {
 
     // Subtle hazard notch
     ctx.fillStyle = obs.type === "moving" ? "rgba(251, 191, 36, 0.85)" : "rgba(251, 113, 133, 0.65)";
-    ctx.fillRect(x + 6, y + obs.h / 2 - 1, obs.w - 12, 2);
+    ctx.fillRect(x + 6, y + h / 2 - 1, w - 12, 2);
   }
   ctx.restore();
 }
@@ -650,6 +692,7 @@ function drawStatusBanner() {
 
 function update(dt) {
   state.time += dt;
+  if (state.hazardCooldown > 0) state.hazardCooldown -= dt;
 
   // Drift ambient energy particles around the containment rings
   const speedScale = state.mode === "ACTIVE" ? 1.8 : 0.7;
@@ -964,6 +1007,7 @@ canvas.addEventListener("pointerleave", () => {
 canvas.addEventListener("pointerdown", (event) => {
   if (state.mode !== "ACTIVE") return;
   const { x, y } = getCanvasPoint(event);
+  if (checkHazardHit(x, y)) return;
   const idx = hitTestNode(x, y);
   if (idx >= 0) handleNodeSelection(idx);
 });
