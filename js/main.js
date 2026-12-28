@@ -941,8 +941,8 @@ function openMenu() {
 }
 
 function playFromMenu() {
-  ui.menuOverlay.classList.add("is-hidden");
-  ui.gameControls.hidden = false;
+  if (ui.menuOverlay) ui.menuOverlay.classList.add("is-hidden");
+  if (ui.gameControls) ui.gameControls.hidden = false;
   startGame();
 }
 
@@ -958,6 +958,8 @@ function startGame() {
   state.levelProgress = 0;
   state.stability = 100;
   state.hazardCooldown = 0;
+  state.nextPuzzleTimer = 0;
+  state.hoveredIndex = -1;
   state.feedback = null;
   state.selectedIndex = -1;
   state.puzzle = generatePattern(state.level);
@@ -1136,7 +1138,12 @@ ui.retryBtn.addEventListener("click", () => {
   playFromMenu();
 });
 
-ui.playBtn.addEventListener("click", playFromMenu);
+if (ui.playBtn) {
+  ui.playBtn.addEventListener("click", (event) => {
+    event.preventDefault();
+    playFromMenu();
+  });
+}
 ui.levelsBtn.addEventListener("click", () => showMenuView("levels"));
 ui.instructionsBtn.addEventListener("click", () => showMenuView("instructions"));
 ui.aboutBtn.addEventListener("click", () => showMenuView("about"));
