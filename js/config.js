@@ -31,10 +31,10 @@ export const CONFIG = {
     particle: "rgba(125, 211, 252, 0.35)",
     padBackground: "rgba(7, 13, 26, 0.72)",
     nodes: [
-      { id: "cyan", base: "#0c4a6e", active: "#38bdf8", label: "Q" },
-      { id: "emerald", base: "#064e3b", active: "#34d399", label: "W" },
-      { id: "amber", base: "#78350f", active: "#fbbf24", label: "A" },
-      { id: "rose", base: "#881337", active: "#fb7185", label: "S" },
+      { id: "cyan", base: "#0c4a6e", active: "#38bdf8", label: "Q", symbol: "diamond" },
+      { id: "emerald", base: "#064e3b", active: "#34d399", label: "W", symbol: "hexagon" },
+      { id: "amber", base: "#78350f", active: "#fbbf24", label: "A", symbol: "triangle" },
+      { id: "rose", base: "#881337", active: "#fb7185", label: "S", symbol: "star" },
     ],
   },
 };

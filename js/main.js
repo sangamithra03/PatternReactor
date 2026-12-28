@@ -262,10 +262,74 @@ function drawRoundedRect(x, y, w, h, r) {
   ctx.closePath();
 }
 
+function drawNodeSymbol(cx, cy, symbol, color, glow) {
+  const radius = 26;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = glow > 0.45 ? "#06101f" : color;
+  ctx.fillStyle = glow > 0.45 ? "rgba(6, 16, 31, 0.25)" : `${color}28`;
+
+  ctx.beginPath();
+  if (symbol === "diamond") {
+    ctx.moveTo(0, -radius);
+    ctx.lineTo(radius, 0);
+    ctx.lineTo(0, radius);
+    ctx.lineTo(-radius, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = glow > 0.45 ? "#06101f" : color;
+    ctx.fill();
+  } else if (symbol === "hexagon") {
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i - Math.PI / 6;
+      const x = Math.cos(a) * radius;
+      const y = Math.sin(a) * radius;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (symbol === "triangle") {
+    ctx.moveTo(0, -radius);
+    ctx.lineTo(radius * 0.96, radius * 0.78);
+    ctx.lineTo(-radius * 0.96, radius * 0.78);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (symbol === "star") {
+    const inner = radius * 0.38;
+    for (let i = 0; i < 8; i++) {
+      const r = i % 2 === 0 ? radius : inner;
+      const a = (Math.PI / 4) * i - Math.PI / 2;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawNodes() {
   const r = CONFIG.grid.cornerRadius;
 
   state.nodes.forEach((node) => {
+    const ncx = node.x + node.size / 2;
+    const ncy = node.y + node.size / 2;
+
     ctx.save();
     if (node.glow > 0.01) {
       ctx.shadowColor = node.active;
@@ -274,7 +338,7 @@ function drawNodes() {
 
     // Outer tile body
     drawRoundedRect(node.x, node.y, node.size, node.size, r);
-    ctx.fillStyle = node.glow > 0.4 ? node.active : node.base;
+    ctx.fillStyle = node.glow > 0.45 ? node.active : node.base;
     ctx.fill();
 
     ctx.lineWidth = 2;
@@ -295,12 +359,15 @@ function drawNodes() {
     ctx.stroke();
     ctx.restore();
 
-    // Node key label
-    ctx.fillStyle = "rgba(226, 232, 240, 0.9)";
-    ctx.font = "700 22px 'Segoe UI', system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(node.label, node.x + node.size / 2, node.y + node.size / 2);
+    // Geometric pattern symbol in the center
+    drawNodeSymbol(ncx, ncy - 4, node.symbol, node.active, node.glow);
+
+    // Compact key badge in the bottom-right corner
+    ctx.fillStyle = node.glow > 0.45 ? "rgba(6, 16, 31, 0.85)" : "rgba(226, 232, 240, 0.8)";
+    ctx.font = "700 13px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(node.label, node.x + node.size - 16, node.y + node.size - 13);
   });
 }
 
