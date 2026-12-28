@@ -48,14 +48,37 @@
           </section>
 
           <!-- Instructions View -->
-          <section class="panel view" id="instructionsView" aria-label="Instructions" hidden>
+          <section class="panel panel-wide view" id="instructionsView" aria-label="Instructions" hidden>
             <h2 class="panel-title">Instructions</h2>
-            <ul class="info-list">
-              <li>Watch the 4 reactor nodes (<strong>Q</strong>, <strong>W</strong>, <strong>A</strong>, <strong>S</strong>) light up in sequence.</li>
-              <li>Repeat the exact pattern by clicking the nodes or pressing the matching keys.</li>
-              <li>Each successful round advances the reactor level and extends the pattern.</li>
-              <li>Stay sharp—one wrong signal destabilizes the core!</li>
-            </ul>
+
+            <div class="instruction-grid">
+              <div class="instruction-block">
+                <h3>Objective</h3>
+                <p>Memorize and repeat the glowing light patterns on the reactor nodes to raise your level and score as high as possible.</p>
+              </div>
+
+              <div class="instruction-block">
+                <h3>Controls</h3>
+                <div class="keycap-row" aria-label="Key controls">
+                  <span class="keycap key-cyan">Q</span>
+                  <span class="keycap key-emerald">W</span>
+                  <span class="keycap key-amber">A</span>
+                  <span class="keycap key-rose">S</span>
+                </div>
+                <p class="keycap-note">Press the matching key or click/tap each glowing node.</p>
+              </div>
+            </div>
+
+            <div class="instruction-block">
+              <h3>How to Play &amp; Rules</h3>
+              <ul class="info-list">
+                <li><strong>Watch carefully:</strong> Each round, the reactor flashes a sequence of nodes.</li>
+                <li><strong>Repeat the pattern:</strong> Activate the same nodes in the exact same order.</li>
+                <li><strong>Level up:</strong> Completing a pattern adds points and makes the next sequence longer.</li>
+                <li><strong>One mistake ends the run:</strong> Entering the wrong node destabilizes the core.</li>
+              </ul>
+            </div>
+
             <button class="btn btn-primary" type="button" data-back="menu">Back to Menu</button>
           </section>
 
