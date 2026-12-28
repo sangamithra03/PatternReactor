@@ -10,6 +10,7 @@ const ui = {
   bestScore: document.getElementById("bestScoreValue"),
   level: document.getElementById("levelValue"),
   stability: document.getElementById("stabilityValue"),
+  timer: document.getElementById("timerValue"),
   state: document.getElementById("stateValue"),
   statusDot: document.getElementById("statusDot"),
   startBtn: document.getElementById("startBtn"),
@@ -676,7 +677,10 @@ function update(dt) {
   } else if (state.mode === "ACTIVE" && state.puzzle) {
     const levelCfg = getLevelConfig(state.level);
     if (levelCfg?.timeLimit && state.puzzleTimer > 0) {
+      const prevSec = Math.ceil(state.puzzleTimer);
       state.puzzleTimer -= dt;
+      const nextSec = Math.ceil(state.puzzleTimer);
+      if (nextSec !== prevSec) syncUI();
       if (state.puzzleTimer <= 0) {
         state.stability = Math.max(0, state.stability - 12);
         state.puzzleTimer = levelCfg.timeLimit;
@@ -739,6 +743,17 @@ function syncUI() {
   ui.level.textContent = String(state.level);
   ui.stability.textContent = `${Math.round(state.stability)}%`;
   ui.stability.style.color = getStabilityColor(state.stability);
+  if (ui.timer) {
+    const levelCfg = getLevelConfig(state.level);
+    if (state.mode === "ACTIVE" && levelCfg?.timeLimit) {
+      const secs = Math.max(0, Math.ceil(state.puzzleTimer));
+      ui.timer.textContent = `${secs}s`;
+      ui.timer.style.color = secs <= 4 ? "#fb7185" : secs <= 7 ? "#fbbf24" : "#38bdf8";
+    } else {
+      ui.timer.textContent = "—";
+      ui.timer.style.color = "#38bdf8";
+    }
+  }
   ui.state.textContent = state.mode;
   ui.statusDot.classList.toggle("active", state.mode === "ACTIVE");
   ui.startBtn.textContent = state.mode === "ACTIVE" ? "Reactor Online" : "Start Reactor";
@@ -807,6 +822,8 @@ function startGame() {
   state.feedback = null;
   state.selectedIndex = -1;
   state.puzzle = generatePattern(state.level);
+  const levelCfg = getLevelConfig(state.level);
+  state.puzzleTimer = levelCfg?.timeLimit || 0;
   syncUI();
 }
 
