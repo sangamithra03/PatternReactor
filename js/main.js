@@ -1,6 +1,7 @@
 import { CONFIG } from "./config.js";
 import { generatePattern } from "./patternGenerator.js";
 import { getLevelConfig, LEVELS } from "./levels.js";
+import { playCorrect, playWrong, playHazard, playLevelUp, playVictory } from "./audio.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -101,6 +102,7 @@ const state = {
   puzzleTimer: 0,
   hazardCooldown: 0,
   paused: false,
+  ripples: [],
 };
 
 function createParticles() {
@@ -639,6 +641,24 @@ function showResultScreen(type) {
   syncUI();
 }
 
+function spawnRipple(x, y, color, maxRadius = 110) {
+  state.ripples.push({ x, y, radius: 18, maxRadius, color, alpha: 0.85 });
+}
+
+function drawRipples() {
+  if (!state.ripples.length) return;
+  ctx.save();
+  for (const rp of state.ripples) {
+    ctx.beginPath();
+    ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+    ctx.strokeStyle = rp.color;
+    ctx.globalAlpha = Math.max(0, rp.alpha);
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function checkHazardHit(x, y) {
   if (state.mode !== "ACTIVE" || state.hazardCooldown > 0) return false;
   const levelCfg = getLevelConfig(state.level);
@@ -651,6 +671,8 @@ function checkHazardHit(x, y) {
       state.hazardCooldown = 0.8;
       state.streak = 0;
       state.stability = Math.max(0, state.stability - 10);
+      playHazard();
+      spawnRipple(x, y, "#fbbf24", 75);
       if (state.stability <= 0) {
         state.mode = "OVERLOAD";
         showResultScreen("gameOver");
@@ -716,6 +738,14 @@ function update(dt) {
   if (state.paused) return;
   state.time += dt;
   if (state.hazardCooldown > 0) state.hazardCooldown -= dt;
+
+  // Animate glowing shockwave ripples
+  for (let i = state.ripples.length - 1; i >= 0; i--) {
+    const rp = state.ripples[i];
+    rp.radius += (rp.maxRadius - rp.radius) * Math.min(1, dt * 7);
+    rp.alpha -= dt * 1.9;
+    if (rp.alpha <= 0.02) state.ripples.splice(i, 1);
+  }
 
   // Drift ambient energy particles around the containment rings
   const speedScale = state.mode === "ACTIVE" ? 1.8 : 0.7;
@@ -819,6 +849,7 @@ function render() {
   drawSideGauges();
   drawObstacles();
   drawNodes();
+  drawRipples();
   drawStatusBanner();
   drawPauseOverlay();
 }
@@ -982,6 +1013,10 @@ function handleNodeSelection(index) {
   state.selectedIndex = index;
   const result = validateSelection(index, state.puzzle);
 
+  const pickedNode = state.nodes[index];
+  const ncx = pickedNode.x + pickedNode.size / 2;
+  const ncy = pickedNode.y + pickedNode.size / 2;
+
   if (result.isCorrect) {
     const levelCfg = getLevelConfig(state.level);
     const goal = levelCfg?.goal || 3;
@@ -1000,6 +1035,7 @@ function handleNodeSelection(index) {
     state.levelProgress += 1;
     state.stability = Math.min(100, state.stability + 8);
     const streakLabel = multiplier > 1 ? ` (${multiplier}× STREAK)` : "";
+    spawnRipple(ncx, ncy, pickedNode.active, 115);
 
     if (state.levelProgress >= goal) {
       if (!state.completedLevels.includes(state.level)) {
@@ -1011,9 +1047,11 @@ function handleNodeSelection(index) {
       saveProgress();
 
       if (state.level >= LEVELS.length) {
+        playVictory();
         state.mode = "VICTORY";
         showResultScreen("victory");
       } else {
+        playLevelUp();
         state.level += 1;
         state.levelProgress = 0;
         state.feedback = {
@@ -1024,6 +1062,7 @@ function handleNodeSelection(index) {
         state.nextPuzzleTimer = 0.9;
       }
     } else {
+      playCorrect();
       state.feedback = {
         type: "correct",
         text: `✓ CORRECT! +${points}${streakLabel} • ${state.levelProgress}/${goal}`,
@@ -1033,6 +1072,8 @@ function handleNodeSelection(index) {
     }
     syncUI();
   } else {
+    playWrong();
+    spawnRipple(ncx, ncy, "#fb7185", 95);
     state.streak = 0;
     state.stability = Math.max(0, state.stability - 20);
     if (state.stability <= 0) {
