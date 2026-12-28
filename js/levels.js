@@ -23,6 +23,20 @@ export const LEVELS = [
       { id: "hz-bot", type: "moving", baseX: 344, y: 446, w: 34, h: 10, range: 130, speed: 1.6, phase: Math.PI },
     ],
   },
+  {
+    id: 3,
+    name: "Tri-Core Matrix",
+    description: "Three-step patterns across shapes and colors with static barriers.",
+    goal: 4,
+    hint: "LEVEL 3 • MATCH THE 3-STEP SHAPE & COLOR CYCLE",
+    templates: ["ABC", "AAB", "ABCD"],
+    obstacles: [
+      { id: "l3-tl", type: "static", x: 184, y: 148, w: 28, h: 12 },
+      { id: "l3-tr", type: "static", x: 508, y: 148, w: 28, h: 12 },
+      { id: "l3-bl", type: "static", x: 184, y: 416, w: 28, h: 12 },
+      { id: "l3-br", type: "static", x: 508, y: 416, w: 28, h: 12 },
+    ],
+  },
 ];
 
 export function getLevelConfig(levelNumber) {
